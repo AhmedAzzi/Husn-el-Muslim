@@ -139,8 +139,14 @@ class _KhatmaHomeScreenState extends State<KhatmaHomeScreen> {
 
   void _showDailySummarySheet(int today, int total) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    Get.bottomSheet(
-      Directionality(
+    showModalBottomSheet<void>(
+      context: context,
+      // Single handle only: the content below draws its own pill.
+      // Without this the app theme adds a second handle above it.
+      showDragHandle: false,
+      clipBehavior: Clip.antiAlias,
+      isScrollControlled: true,
+      builder: (_) => Directionality(
         textDirection: TextDirection.rtl,
         child: Container(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -152,6 +158,7 @@ class _KhatmaHomeScreenState extends State<KhatmaHomeScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
+                key: const ValueKey('sheet_drag_handle'),
                 width: 42,
                 height: 4,
                 decoration: BoxDecoration(
@@ -204,7 +211,6 @@ class _KhatmaHomeScreenState extends State<KhatmaHomeScreen> {
           ),
         ),
       ),
-      isScrollControlled: true,
     );
   }
 
@@ -243,6 +249,12 @@ class _KhatmaHomeScreenState extends State<KhatmaHomeScreen> {
     );
   }
 
+  // ------------------------------------------------------------------
+  // Calm, app-consistent layout: standard section headers + cards, one
+  // switch for the overlay, plain numbers for stats. No gradients, no
+  // ornaments — the page looks like the rest of the app.
+  // ------------------------------------------------------------------
+
   @override
   Widget build(BuildContext context) {
     final ctl = Get.find<NakhtemController>();
@@ -254,21 +266,18 @@ class _KhatmaHomeScreenState extends State<KhatmaHomeScreen> {
       textDirection: TextDirection.rtl,
       child: SafeArea(
         child: Scaffold(
-          // Main section inside MainShell: drawer is the primary navigation.
           drawer: const AppDrawer(),
           appBar: HusnAppBar(title: l.t('app_name')),
-          // Single screen, no scroll: overlay controls on top, then the
-          // position pickers and the reading stats. Everything is compact
-          // so it fits without scrolling.
           body: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 30),
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _overlayCard(context, ctl, settingsCtl),
-                const SizedBox(height: 12),
-                _currentAyahCard(context, ctl, settingsCtl, l),
-                const SizedBox(height: 12),
-                _statsGrid(context, statsCtl),
+                _progressSection(context, ctl),
+                _positionSection(context, ctl, settingsCtl),
+                _overlaySection(context, ctl, settingsCtl),
+                _statsSection(context, statsCtl),
               ],
             ),
           ),
@@ -277,64 +286,236 @@ class _KhatmaHomeScreenState extends State<KhatmaHomeScreen> {
     );
   }
 
-  // ---------- sections ----------
-
-  Widget _statCard(
-    BuildContext context,
-    String label,
-    String value,
-    IconData icon,
-  ) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      decoration: SettingsWidgets.cardDecoration(context),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
+  /// Current position + completion bar in a plain app card.
+  Widget _progressSection(BuildContext context, NakhtemController ctl) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SettingsWidgets.buildSectionHeader(
+          context: context,
+          title: 'الختمة الحالية',
+          icon: Icons.auto_stories_outlined,
+          color: HusnTheme.gold,
+        ),
+        SettingsWidgets.buildCardContainer(
+          context: context,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 14, color: HusnTheme.gold),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    label,
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Obx(() {
+                final k = ctl.khatma.value;
+                if (k == null) {
+                  return const Text(
+                    'لا توجد ختمة بعد — اختر سورة وآية بالأسفل وفعّل الآية العائمة لبدء أول ختمة.',
                     textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: HusnTheme.fontFamily,
-                      color: HusnTheme.gold,
-                      fontSize: 15,
+                      fontSize: 14,
                     ),
-                  ),
-                ),
-              ],
+                  );
+                }
+                final total = QuranIndex.instance.totalAyahs;
+                final done = k.versesRead.clamp(0, total);
+                final pct = total == 0 ? 0.0 : done / total;
+                final idx = ctl.progress.value?.currentGlobalAyah ??
+                    k.currentGlobalAyah;
+                final loc = QuranIndex.instance.locationOf(idx);
+                final surahName = loc == null
+                    ? ''
+                    : (QuranIndex.instance.surahMeta(loc.surah)?.nameAr ?? '');
+                final posLabel = loc == null
+                    ? 'سورة $surahName'
+                    : 'سورة $surahName • آية ${loc.ayah}';
+                final dark = Theme.of(context).brightness == Brightness.dark;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      posLabel,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: HusnTheme.fontFamily,
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'آية $done من $total',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: HusnTheme.fontFamily,
+                        fontSize: 13,
+                        color: dark ? Colors.white60 : Colors.black54,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: LinearProgressIndicator(
+                              value: pct,
+                              minHeight: 7,
+                              backgroundColor: dark
+                                  ? Colors.white10
+                                  : Colors.black.withValues(alpha: 0.07),
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                HusnTheme.gold,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          '${(pct * 100).toStringAsFixed(1)}%',
+                          style: const TextStyle(
+                            fontFamily: HusnTheme.fontFamily,
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: HusnTheme.gold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              }),
             ),
-            const SizedBox(height: 2),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: HusnTheme.fontFamily,
-                color: dark ? Colors.white : HusnTheme.primary,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                height: 1.2,
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Surah / ayah / reciter pickers in a plain app card.
+  Widget _positionSection(
+    BuildContext context,
+    NakhtemController ctl,
+    NakhtemSettingsController settingsCtl,
+  ) {
+    final index = QuranIndex.instance;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SettingsWidgets.buildSectionHeader(
+          context: context,
+          title: 'موضع القراءة',
+          icon: Icons.bookmark_outline,
+          color: HusnTheme.gold,
+        ),
+        SettingsWidgets.buildCardContainer(
+          context: context,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: _chooserField(
+                          label: 'السورة',
+                          value:
+                              '${index.surahMeta(_selectedSurah)!.number}. ${index.surahMeta(_selectedSurah)!.nameAr}',
+                          onTap: _chooseSurah,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 3,
+                        child: _chooserField(
+                          label: 'الآية',
+                          value: '$_selectedAyah',
+                          onTap: _chooseAyah,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Obx(() {
+                    final selectedId =
+                        settingsCtl.settings.value.khatmaReciterId;
+                    String? currentName;
+                    for (final r in settingsCtl.reciters) {
+                      if (r.id == selectedId) {
+                        currentName = r.titleFor(khatmaLang());
+                        break;
+                      }
+                    }
+                    return _chooserField(
+                      label: 'القارئ',
+                      value: currentName ?? 'اختر القارئ',
+                      onTap: () => _chooseReciter(ctl, settingsCtl),
+                    );
+                  }),
+                ],
               ),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 
-  Widget _statsGrid(BuildContext context, StatisticsController statsCtl) {
+  /// Overlay on/off as a standard app switch. Turning it on creates the
+  /// khatma first when none exists, then shows the ayah over other apps.
+  Widget _overlaySection(
+    BuildContext context,
+    NakhtemController ctl,
+    NakhtemSettingsController settingsCtl,
+  ) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SettingsWidgets.buildSectionHeader(
+          context: context,
+          title: 'الآية العائمة',
+          icon: Icons.layers_outlined,
+          color: HusnTheme.gold,
+        ),
+        Obx(() {
+          final hasKhatma = ctl.khatma.value != null;
+          final enabled = settingsCtl.settings.value.overlayEnabled;
+          return SettingsWidgets.buildCardContainer(
+            context: context,
+            children: [
+              SettingsWidgets.buildSwitchTile(
+                context: context,
+                title: 'إظهار الآية فوق التطبيقات',
+                subtitle: !hasKhatma
+                    ? 'شغّلها لبدء الختمة وعرض الآية'
+                    : enabled
+                        ? 'تظهر الآية عند فتح الهاتف'
+                        : 'متوقفة مؤقتاً',
+                icon: Icons.layers_outlined,
+                iconColor: HusnTheme.gold,
+                value: hasKhatma && enabled,
+                onChanged: (v) => v
+                    ? _enableOverlay(ctl, settingsCtl)
+                    : _disableOverlay(ctl, settingsCtl),
+              ),
+            ],
+          );
+        }),
+      ],
+    );
+  }
+
+  /// Reading counters in a plain app card.
+  Widget _statsSection(BuildContext context, StatisticsController statsCtl) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SettingsWidgets.buildSectionHeader(
@@ -343,193 +524,88 @@ class _KhatmaHomeScreenState extends State<KhatmaHomeScreen> {
           icon: Icons.bar_chart_outlined,
           color: HusnTheme.gold,
         ),
-        Obx(() {
-          final cum = statsCtl.cumulative.value;
-          final tiles = [
-            ('اليوم', '${statsCtl.todayCount.value}', Icons.today_outlined),
-            (
-              'هذا الأسبوع',
-              '${statsCtl.weekCount.value}',
-              Icons.date_range_outlined,
-            ),
-            (
-              'هذا الشهر',
-              '${statsCtl.monthCount.value}',
-              Icons.calendar_month_outlined,
-            ),
-            (
-              'منذ استخدام البرنامج',
-              '${cum?.totalVerses ?? 0}',
-              Icons.menu_book_outlined,
-            ),
-          ];
-          return GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 2.2,
-            ),
-            itemCount: tiles.length,
-            itemBuilder: (context, i) {
-              final t = tiles[i];
-              return _statCard(context, t.$1, t.$2, t.$3);
-            },
-          );
-        }),
-      ],
-    );
-  }
+        SettingsWidgets.buildCardContainer(
+          context: context,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              child: Obx(() {
+                final cum = statsCtl.cumulative.value;
+                final items = [
+                  ('اليوم', '${statsCtl.todayCount.value}'),
+                  ('الأسبوع', '${statsCtl.weekCount.value}'),
+                  ('الشهر', '${statsCtl.monthCount.value}'),
+                  ('الإجمالي', '${cum?.totalVerses ?? 0}'),
+                ];
+                Widget cell(int i) {
+                  return Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          items[i].$2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: HusnTheme.fontFamily,
+                            fontSize: 19,
+                            fontWeight: FontWeight.bold,
+                            height: 1.2,
+                            color: dark ? Colors.white : HusnTheme.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          items[i].$1,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: HusnTheme.fontFamily,
+                            fontSize: 12,
+                            color: dark ? Colors.white60 : Colors.black54,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
 
-  /// The current ayah card: surah, ayah text, reciter + listen, progress.
-  Widget _currentAyahCard(
-    BuildContext context,
-    NakhtemController ctl,
-    NakhtemSettingsController settingsCtl,
-    L10n l,
-  ) {
-    return SettingsWidgets.buildCardContainer(
-      context: context,
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Obx(() {
-            final k = ctl.khatma.value;
-            if (k == null) {
-              return _khatmaSetupCard(context, ctl, settingsCtl, l,
-                  hasKhatma: false);
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _khatmaSetupCard(context, ctl, settingsCtl, l, hasKhatma: true)
-              ],
-            );
-          }),
+                Widget divider() {
+                  return Container(
+                    width: 1,
+                    height: 34,
+                    color: dark ? Colors.white10 : Colors.black12,
+                  );
+                }
+
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [cell(0), divider(), cell(1)],
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      height: 1,
+                      margin: const EdgeInsets.symmetric(horizontal: 8),
+                      color: dark ? Colors.white10 : Colors.black12,
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [cell(2), divider(), cell(3)],
+                    ),
+                  ],
+                );
+              }),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  /// Floating-ayah overlay controls: enable (show the current ayah over
-  /// other apps now) or stop/disable (dismiss the visible overlay and
-  /// switch the master flag off so it never draws). The enable/disable
-  /// state is the same flag the Quran settings page edits.
-  Widget _overlayCard(
-    BuildContext context,
-    NakhtemController ctl,
-    NakhtemSettingsController settingsCtl,
-  ) {
-    return Obx(() {
-      final hasKhatma = ctl.khatma.value != null;
-      final enabled = settingsCtl.settings.value.overlayEnabled;
-      final status = !hasKhatma
-          ? 'اضغط تشغيل لبدء الختمة وعرض الآية'
-          : enabled
-              ? 'مفعّلة • تظهر الآية فوق التطبيقات'
-              : 'متوقفة';
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SettingsWidgets.buildSectionHeader(
-            context: context,
-            title: 'الآية العائمة',
-            icon: Icons.layers_outlined,
-            color: HusnTheme.gold,
-          ),
-          SettingsWidgets.buildCardContainer(
-            context: context,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: !hasKhatma
-                            ? Colors.grey
-                            : enabled
-                                ? Colors.green
-                                : Colors.red,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        status,
-                        style: const TextStyle(
-                          fontFamily: HusnTheme.fontFamily,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: HusnTheme.gold,
-                          foregroundColor: HusnTheme.primaryDark,
-                          minimumSize: const Size.fromHeight(50),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        icon: const Icon(Icons.play_arrow),
-                        label: const Text(
-                          'تشغيل',
-                          style: TextStyle(
-                            fontFamily: HusnTheme.fontFamily,
-                            fontSize: 16,
-                          ),
-                        ),
-                        onPressed: () => _enableOverlay(ctl, settingsCtl),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.red,
-                          side: const BorderSide(color: Colors.red),
-                          minimumSize: const Size.fromHeight(50),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        icon: const Icon(Icons.stop),
-                        label: const Text(
-                          'إيقاف',
-                          style: TextStyle(
-                            fontFamily: HusnTheme.fontFamily,
-                            fontSize: 16,
-                          ),
-                        ),
-                        onPressed: () => _disableOverlay(ctl, settingsCtl),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      );
-    });
-  }
-
   /// Starts the overlay: when no khatma exists yet, one is created at
-  /// the selected position first — so this single button covers both
+  /// the selected position first — so this single control covers both
   /// cases. Then the master flag is switched on and the current ayah is
   /// shown over other apps right away (permission flow included).
   Future<void> _enableOverlay(
@@ -577,158 +653,284 @@ class _KhatmaHomeScreenState extends State<KhatmaHomeScreen> {
     AppFeedback.snack(context, 'تم إيقاف الآية العائمة');
   }
 
-  Widget _khatmaSetupCard(
-    BuildContext context,
-    NakhtemController ctl,
-    NakhtemSettingsController settingsCtl,
-    L10n l, {
-    required bool hasKhatma,
+  /// Tappable field that opens a bottom-sheet picker instead of a dropdown.
+  Widget _chooserField({
+    required String label,
+    required String value,
+    required VoidCallback onTap,
   }) {
-    final index = QuranIndex.instance;
-    final surah = index.surahMeta(_selectedSurah)!;
     final dark = Theme.of(context).brightness == Brightness.dark;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Icon(
-          Icons.menu_book_outlined,
-          size: 30,
-          color: dark ? HusnTheme.gold : HusnTheme.primary,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          color: dark ? Colors.white10 : Colors.white,
+          border: Border.all(color: HusnTheme.primary),
+          borderRadius: BorderRadius.circular(10),
         ),
-        const SizedBox(height: 2),
-        Text(
-          hasKhatma ? 'موضعك الحالي' : 'ابدأ ختمة جديدة',
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontFamily: HusnTheme.fontFamily,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 8),
-        _selectionDropdown<int>(
-          context,
-          label: 'السورة',
-          value: _selectedSurah,
-          items: [
-            for (var number = 1; number <= index.surahCount; number++)
-              DropdownMenuItem(
-                value: number,
-                child: Text(
-                  '${index.surahMeta(number)!.number}. ${index.surahMeta(number)!.nameAr}',
-                  style: const TextStyle(fontFamily: HusnTheme.fontFamily),
-                ),
-              ),
-          ],
-          onChanged: (value) {
-            if (value == null) return;
-            setState(() {
-              _selectedSurah = value;
-              _selectedAyah = 1;
-            });
-            _applySelectorPosition();
-          },
-        ),
-        const SizedBox(height: 8),
-        _selectionDropdown<int>(
-          context,
-          label: 'الآية',
-          value: _selectedAyah,
-          items: [
-            for (var ayah = 1; ayah <= surah.ayahCount; ayah++)
-              DropdownMenuItem(
-                value: ayah,
-                child: Text(
-                  '$ayah',
-                  style: const TextStyle(fontFamily: HusnTheme.fontFamily),
-                ),
-              ),
-          ],
-          onChanged: (value) {
-            if (value == null) return;
-            setState(() => _selectedAyah = value);
-            _applySelectorPosition();
-          },
-        ),
-        const SizedBox(height: 8),
-        Obx(() {
-          final selectedId = settingsCtl.settings.value.khatmaReciterId;
-          final reciterIds = settingsCtl.reciters.map((r) => r.id);
-          final selectedValue =
-              reciterIds.contains(selectedId) ? selectedId : null;
-          return _selectionDropdown<String>(
-            context,
-            label: 'القارئ',
-            value: selectedValue,
-            items: [
-              for (final reciter in settingsCtl.reciters)
-                DropdownMenuItem(
-                  value: reciter.id,
-                  child: Text(
-                    reciter.titleFor(khatmaLang()),
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontFamily: HusnTheme.fontFamily),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontFamily: HusnTheme.fontFamily,
+                      fontSize: 12,
+                      color: HusnTheme.gold,
+                    ),
                   ),
-                ),
-            ],
-            onChanged: (value) async {
-              if (value == null) return;
-              await settingsCtl.setKhatmaReciter(value);
-              // Take effect immediately: next overlay/ayah uses it.
-              try {
-                await ctl.syncOverlayCache();
-              } catch (_) {}
-            },
-          );
-        }),
-      ],
+                  const SizedBox(height: 1),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: HusnTheme.fontFamily,
+                      fontSize: 15,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.keyboard_arrow_down_outlined,
+              size: 22,
+              color: dark ? Colors.white70 : HusnTheme.primary,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _selectionDropdown<T>(
-    BuildContext context, {
-    required String label,
-    required T? value,
-    required List<DropdownMenuItem<T>> items,
-    required ValueChanged<T?> onChanged,
+  /// Generic bottom-sheet picker. [searchOf] enables a search box (used for
+  /// long lists like surahs/reciters); [grid] renders numbers in a grid
+  /// (used for ayahs). Returns the picked value or null when dismissed.
+  Future<T?> _openPickerSheet<T>({
+    required String title,
+    required List<T> values,
+    required T? selected,
+    required String Function(T) labelOf,
+    String Function(T)? searchOf,
+    bool grid = false,
   }) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return DropdownButtonFormField<T>(
-      initialValue: value,
-      isExpanded: true,
-      isDense: true,
-      style: TextStyle(
-        fontFamily: HusnTheme.fontFamily,
-        color: dark ? Colors.white : Theme.of(context).colorScheme.onSurface,
+    String query = '';
+    return showModalBottomSheet<T>(
+      context: context,
+      showDragHandle: false,
+      clipBehavior: Clip.antiAlias,
+      isScrollControlled: true,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final q = query.trim();
+            final shown = (q.isEmpty || searchOf == null)
+                ? values
+                : values.where((v) => searchOf(v).contains(q)).toList();
+            return Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(ctx).size.height * 0.75,
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF1E1E28) : Colors.white,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 42,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontFamily: HusnTheme.fontFamily,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  if (searchOf != null) ...[
+                    const SizedBox(height: 10),
+                    TextField(
+                      onChanged: (v) => setSheetState(() => query = v),
+                      style: const TextStyle(
+                        fontFamily: HusnTheme.fontFamily,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'بحث',
+                        hintStyle: const TextStyle(
+                          fontFamily: HusnTheme.fontFamily,
+                        ),
+                        prefixIcon: const Icon(Icons.search_outlined),
+                        filled: true,
+                        fillColor: dark
+                            ? Colors.white10
+                            : Colors.black.withValues(alpha: 0.04),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide.none,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  Flexible(
+                    child: grid
+                        ? GridView.builder(
+                            shrinkWrap: true,
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 6,
+                              mainAxisSpacing: 8,
+                              crossAxisSpacing: 8,
+                            ),
+                            itemCount: shown.length,
+                            itemBuilder: (_, i) {
+                              final v = shown[i];
+                              final isSel = v == selected;
+                              return GestureDetector(
+                                onTap: () => Navigator.pop(ctx, v),
+                                child: Container(
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: isSel
+                                        ? HusnTheme.gold
+                                        : (dark
+                                            ? Colors.white10
+                                            : HusnTheme.primary
+                                                .withValues(alpha: 0.07)),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    labelOf(v),
+                                    style: TextStyle(
+                                      fontFamily: HusnTheme.fontFamily,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                      color: isSel
+                                          ? HusnTheme.primaryDark
+                                          : (dark
+                                              ? Colors.white
+                                              : HusnTheme.primary),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          )
+                        : ListView.separated(
+                            shrinkWrap: true,
+                            itemCount: shown.length,
+                            separatorBuilder: (_, __) => const Divider(
+                              height: 1,
+                            ),
+                            itemBuilder: (_, i) {
+                              final v = shown[i];
+                              final isSel = v == selected;
+                              return ListTile(
+                                dense: true,
+                                title: Text(
+                                  labelOf(v),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontFamily: HusnTheme.fontFamily,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                trailing: isSel
+                                    ? const Icon(
+                                        Icons.check_circle,
+                                        color: HusnTheme.gold,
+                                      )
+                                    : null,
+                                onTap: () => Navigator.pop(ctx, v),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
-      dropdownColor: Theme.of(context).cardColor,
-      decoration: InputDecoration(
-        labelText: label,
-        filled: true,
-        fillColor: dark ? Colors.white10 : Colors.white,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        labelStyle: TextStyle(
-          fontFamily: HusnTheme.fontFamily,
-          color: dark ? Colors.white : HusnTheme.primary,
-        ),
-        floatingLabelStyle: TextStyle(
-          fontFamily: HusnTheme.fontFamily,
-          color: dark ? Colors.white : HusnTheme.primary,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderSide: const BorderSide(color: HusnTheme.primary),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderSide: const BorderSide(color: HusnTheme.gold, width: 2),
-          borderRadius: BorderRadius.circular(10),
-        ),
-      ),
-      items: items,
-      onChanged: onChanged,
     );
+  }
+
+  Future<void> _chooseSurah() async {
+    final index = QuranIndex.instance;
+    final picked = await _openPickerSheet<int>(
+      title: 'اختر السورة',
+      values: [for (var n = 1; n <= index.surahCount; n++) n],
+      selected: _selectedSurah,
+      labelOf: (n) =>
+          '${index.surahMeta(n)!.number}. ${index.surahMeta(n)!.nameAr}',
+      searchOf: (n) =>
+          '${index.surahMeta(n)!.number} ${index.surahMeta(n)!.nameAr}',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selectedSurah = picked;
+      _selectedAyah = 1;
+    });
+    _applySelectorPosition();
+  }
+
+  Future<void> _chooseAyah() async {
+    final count = QuranIndex.instance.surahMeta(_selectedSurah)!.ayahCount;
+    final picked = await _openPickerSheet<int>(
+      title: 'اختر الآية',
+      values: [for (var a = 1; a <= count; a++) a],
+      selected: _selectedAyah,
+      labelOf: (a) => '$a',
+      grid: true,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _selectedAyah = picked);
+    _applySelectorPosition();
+  }
+
+  Future<void> _chooseReciter(
+    NakhtemController ctl,
+    NakhtemSettingsController settingsCtl,
+  ) async {
+    final lang = khatmaLang();
+    final picked = await _openPickerSheet<String>(
+      title: 'اختر القارئ',
+      values: settingsCtl.reciters.map((r) => r.id).toList(),
+      selected: settingsCtl.settings.value.khatmaReciterId,
+      labelOf: (id) =>
+          settingsCtl.reciters.firstWhere((r) => r.id == id).titleFor(lang),
+      searchOf: (id) =>
+          settingsCtl.reciters.firstWhere((r) => r.id == id).titleFor(lang),
+    );
+    if (picked == null) return;
+    await settingsCtl.setKhatmaReciter(picked);
+    // Take effect immediately: next overlay/ayah uses it.
+    try {
+      await ctl.syncOverlayCache();
+    } catch (_) {}
   }
 
   Future<void> _startPhoneExperience(NakhtemController ctl) async {
@@ -754,6 +956,14 @@ class _KhatmaHomeScreenState extends State<KhatmaHomeScreen> {
         'الآية العائمة',
         'تعذّر بدء عرض الآية',
         type: AppFeedbackType.error,
+      );
+    } else if (ctl.usedNotificationFallback.value) {
+      // Some devices block the overlay window even with the permission
+      // granted (OEM skins): the ayah was delivered as a notification.
+      AppFeedback.getSnack(
+        'الآية العائمة',
+        'تعذّر العرض فوق التطبيقات في هذا الجهاز — تم عرض الآية كإشعار',
+        type: AppFeedbackType.info,
       );
     }
   }

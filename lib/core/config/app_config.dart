@@ -4,6 +4,8 @@
 const String homeScreenAzkar = 'azkar';
 const String homeScreenMisbaha = 'misbaha';
 const String homeScreenPrayerTimes = 'prayer_times';
+// Legacy: mushaf removed — stored 'quran' values fall back to adhkar
+// via MainDestinationX.fromHomeScreenKey. Kept so old prefs stay readable.
 const String homeScreenQuran = 'quran';
 const String homeScreenKhatma = 'khatma';
 const String homeScreenQibla = 'qibla';

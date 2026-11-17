@@ -1,31 +1,17 @@
 /// Lightweight localization used across the khatma ("ختمة") feature.
 ///
 /// Quran Arabic text is never routed through here — only app UI strings are
-/// translated. Arabic, English and French are supported.
+/// translated. The app UI is Arabic-only.
 ///
 /// The UI language is NOT a khatma setting: it always follows Husn-el-Muslim's
-/// global `app_language` preference (see [khatmaLang]).
+/// Arabic-only UI (see [khatmaLang]).
 library;
-
-import '../services/shared_prefs_cache.dart';
-
-/// Current khatma UI language: Husn's global app language, 'ar' fallback.
-String khatmaLang() {
-  try {
-    final code = SharedPrefsCache.instance.getString('app_language');
-    if (code == 'en') return 'en';
-    if (code == 'fr') return 'fr';
-    return 'ar';
-  } catch (_) {
-    return 'ar';
-  }
-}
 
 class L10n {
   L10n(this._lang);
   final String _lang;
 
-  static const supported = ['ar', 'en', 'fr'];
+  static const supported = ['ar'];
 
   static L10n of(String lang) => L10n(lang);
 
@@ -87,113 +73,11 @@ class L10n {
       'clear_cache': 'مسح الذاكرة',
       'password_privacy': 'خصوصيتك',
     },
-    'en': {
-      'app_name': 'Khatmah',
-      'tagline': 'Make every phone unlock a chance to read the Quran',
-      'continue': 'Continue reading',
-      'done_reading': 'Done reading',
-      'later': 'Later',
-      'previous': 'Previous',
-      'next': 'Next',
-      'listen': 'Listen',
-      'tafsir': 'Tafsir',
-      'home': 'Home',
-      'quran': 'Quran',
-      'settings': 'Settings',
-      'statistics': 'Statistics',
-      'khatma': 'Khatma',
-      'audio': 'Audio',
-      'start_khatma': 'Start a Khatma',
-      'choose_start': 'Choose where to start',
-      'surah': 'Surah',
-      'ayah': 'Ayah',
-      'start': 'Start',
-      'today_progress': "Today's progress",
-      'yesterday': 'Yesterday',
-      'today': 'Today',
-      'total_verses': 'Total verses',
-      'daily_goal': 'Daily goal',
-      'current_khatma': 'Current khatma',
-      'no_khatma': 'No khatma yet',
-      'green_word': "You haven't read anything yet",
-      'read': 'read',
-      'minutes': 'minutes',
-      'streak': 'Streak',
-      'overlay_hint': 'Show floating ayah',
-      'overlay_lock_hint':
-          'The ayah appears above other apps when you unlock the phone, and stays until you press ✓ or ◷',
-      'overlay_preview_failed': 'Start a khatma first to preview',
-      'phone_experience': 'Phone-open experience',
-      'quiet_hours': 'Quiet hours',
-      'language': 'Language',
-      'narration': 'Narration',
-      'reciter': 'Reciter',
-      'font_size': 'Font size',
-      'tajweed': 'Tajweed colors',
-      'translation': 'Translation',
-      'onboarding_1': 'Make every phone unlock a chance to read the Quran',
-      'onboarding_2': 'Continue from where you left off',
-      'onboarding_3': 'Listen to your favorite reciter',
-      'onboarding_4': 'Follow your progress',
-      'welcome': 'Peace be upon you',
-      'audio_cache': 'Audio cache',
-      'clear_cache': 'Clear cache',
-      'password_privacy': 'Your privacy',
-    },
-    'fr': {
-      'app_name': 'Khatmah',
-      'tagline':
-          'Faites de chaque ouverture du téléphone une occasion de lire le Coran',
-      'continue': 'Continuer la lecture',
-      'done_reading': 'Lecture terminée',
-      'later': 'Plus tard',
-      'previous': 'Précédent',
-      'next': 'Suivant',
-      'listen': 'Écouter',
-      'tafsir': 'Tafsir',
-      'home': 'Accueil',
-      'quran': 'Coran',
-      'settings': 'Paramètres',
-      'statistics': 'Statistiques',
-      'khatma': 'Khatma',
-      'audio': 'Audio',
-      'start_khatma': 'Commencer une Khatma',
-      'choose_start': 'Choisir où commencer',
-      'surah': 'Sourate',
-      'ayah': 'Ayah',
-      'start': 'Commencer',
-      'today_progress': 'Progrès du jour',
-      'yesterday': 'Hier',
-      'today': "Aujourd'hui",
-      'total_verses': 'Total des versets',
-      'daily_goal': 'Objectif quotidien',
-      'current_khatma': 'Khatma actuelle',
-      'no_khatma': 'Pas encore de khatma',
-      'green_word': "Vous n'avez rien lu pour l'instant",
-      'read': 'lus',
-      'minutes': 'minutes',
-      'streak': 'Série',
-      'overlay_hint': 'Afficher l’ayah flottante',
-      'overlay_lock_hint':
-          'L’ayah apparaîtra au-dessus des autres applications au déverrouillage du téléphone et restera jusqu’à ce que vous appuyiez sur ✓ ou ◷',
-      'overlay_preview_failed': 'Commencez une khatma pour prévisualiser',
-      'phone_experience': 'Expérience à l’ouverture',
-      'quiet_hours': 'Heures de repos',
-      'language': 'Langue',
-      'narration': 'Récitation',
-      'reciter': 'Récitateur',
-      'font_size': 'Taille de police',
-      'tajweed': 'Couleurs de tajwid',
-      'translation': 'Traduction',
-      'onboarding_1':
-          'Faites de chaque ouverture du téléphone une occasion de lire le Coran',
-      'onboarding_2': 'Reprenez là où vous vous êtes arrêté',
-      'onboarding_3': 'Écoutez votre récitateur préféré',
-      'onboarding_4': 'Suivez vos progrès',
-      'welcome': 'Que la paix soit sur vous',
-      'audio_cache': 'Cache audio',
-      'clear_cache': 'Vider le cache',
-      'password_privacy': 'Votre vie privée',
-    },
   };
+}
+
+/// Current khatma UI language: always Arabic (the app is Arabic-only; the
+/// legacy `app_language` value, if any, is ignored).
+String khatmaLang() {
+  return 'ar';
 }

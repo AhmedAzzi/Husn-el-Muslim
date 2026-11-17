@@ -10,8 +10,8 @@ import 'package:small_husn_muslim/l10n/app_localizations.dart';
 /// Predefined (seeded) todo tasks.
 ///
 /// Prayer-linked worship tasks (all daily-repeating):
-/// - Morning adhkar → due 1h after Fajr (same anchor as the morning alarm).
-/// - Evening adhkar → due 1h after Asr (same anchor as the evening alarm).
+/// - Morning adhkar → due 40min after Fajr (same anchor as the morning alarm).
+/// - Evening adhkar → due 30min after Asr (same anchor as the evening alarm).
 /// - Sleep adhkar → due at the first third of the night (bedtime).
 ///
 /// Uncompleted instances due today track the live prayer times, so a task
@@ -61,8 +61,8 @@ class TodoPredefinedService {
     TimeOfDay tod(DateTime dt) =>
         TimeOfDay(hour: dt.hour, minute: dt.minute);
     return (
-      morning: tod(fajr.add(const Duration(hours: 1))),
-      evening: tod(asr.add(const Duration(hours: 1))),
+      morning: tod(fajr.add(const Duration(minutes: 40))),
+      evening: tod(asr.add(const Duration(minutes: 30))),
       sleep: tod(firstThird),
     );
   }
@@ -74,9 +74,7 @@ class TodoPredefinedService {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(seedFlag) ?? false) return;
 
-    final loc = lookupAppLocalizations(
-      Locale(Get.locale?.languageCode ?? 'ar'),
-    );
+    final loc = lookupAppLocalizations(const Locale('ar'));
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final times = prayerDueTimes();

@@ -8,11 +8,13 @@
 /// Stored in the local key-value store so it survives restarts.
 library;
 
+import 'reciter_model.dart';
+
 class NakhtemSettings {
   const NakhtemSettings({
     this.edition = 'hafs',
     this.mushafReciterId = '',
-    this.khatmaReciterId = '',
+    this.khatmaReciterId = ReciterCatalog.defaultKhatmaReciterId,
     this.tafsirEnabled = true,
     this.translationEnabled = false,
     this.showDailySummary = true,
@@ -21,10 +23,11 @@ class NakhtemSettings {
 
   final String edition; // QuranEdition.id
 
-  /// Reciter for mushaf reading audio (independent from khatma).
+  /// Legacy mushaf reciter slot, retained for the persisted
+  /// `mushaf_reciter_id` key (migration-safe). No UI writes it anymore.
   final String mushafReciterId;
 
-  /// Reciter for khatma overlay/floating-ayah audio (independent from mushaf).
+  /// Reciter for khatma overlay/floating-ayah audio.
   final String khatmaReciterId;
 
   /// Show the tafsir tab in word details and the tafsir section of the
@@ -76,10 +79,15 @@ class NakhtemSettings {
     bool b(String k) => kv[k] == 'true';
     // Migrate the old shared `reciter_id` into both independent slots.
     final legacyReciter = kv['reciter_id'] ?? '';
+    final storedKhatma = kv['khatma_reciter_id'] ?? legacyReciter;
     return NakhtemSettings(
       edition: kv['edition'] ?? 'hafs',
       mushafReciterId: kv['mushaf_reciter_id'] ?? legacyReciter,
-      khatmaReciterId: kv['khatma_reciter_id'] ?? legacyReciter,
+      // Fresh installs and legacy rows with no choice default to
+      // Yassin Al-Jazaery; an explicit stored choice is never overridden.
+      khatmaReciterId: storedKhatma.isEmpty
+          ? ReciterCatalog.defaultKhatmaReciterId
+          : storedKhatma,
       tafsirEnabled:
           kv.containsKey('tafsir_enabled') ? b('tafsir_enabled') : true,
       translationEnabled: b('translation_enabled'),

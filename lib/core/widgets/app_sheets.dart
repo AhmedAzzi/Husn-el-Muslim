@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 /// Single entry point for the app's bottom sheets.
 /// Replaces the triplicate `_showCustomBottomSheet` builders
 /// (general / notification / prayer-data settings): one themed card
 /// container, drag handle, Amiri title + subtitle, scrollable child.
-/// Surface + shape come from BottomSheetTheme; the handle is drawn here
-/// because Get.bottomSheet does not render the theme's showDragHandle.
+/// Surface + shape come from BottomSheetTheme. Flutter's
+/// showModalBottomSheet is used (instead of Get.bottomSheet, which has no
+/// handle switch): the theme's drag handle stays off via
+/// [showDragHandle] because the content below draws its own pill —
+/// otherwise two handles stack above the sheet.
 class AppSheets {
   const AppSheets._();
 
@@ -27,9 +29,20 @@ class AppSheets {
         : const BorderRadius.vertical(top: Radius.circular(28));
     // Inherits the app-wide Directionality (forceRtl) — no forced
     // direction here so sheets follow the single app source.
-    return Get.bottomSheet<T>(
-      Container(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+    return showModalBottomSheet<T>(
+      context: context,
+      // Single handle only: the content below draws its own pill.
+      // Without this the app theme adds a second handle above it.
+      showDragHandle: false,
+      clipBehavior: Clip.antiAlias,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => Container(
+        // NB: the route wraps the sheet in SafeArea(bottom: false), so the
+        // system nav bar overlays the sheet's bottom edge — add its inset
+        // here or the last row hides beneath it.
+        padding: EdgeInsets.fromLTRB(
+            20, 16, 20, 24 + MediaQuery.of(sheetContext).viewPadding.bottom),
         decoration: BoxDecoration(
           color: background,
           borderRadius: borderRadius,
@@ -40,6 +53,7 @@ class AppSheets {
             children: [
               Center(
                 child: Container(
+                  key: const ValueKey('sheet_drag_handle'),
                   width: 42,
                   height: 4,
                   decoration: BoxDecoration(
@@ -64,17 +78,25 @@ class AppSheets {
                 ),
               ),
               const SizedBox(height: 18),
-              // Options scroll when taller than the sheet allows (e.g. the
-              // 11-item calculation-method list on small screens).
-              Flexible(
+              // NOTE: no Flexible/Expanded here. A flex child forces the
+              // shrink-wrapping Column to expand to full height, so short
+              // sheets (e.g. the 2-option prayer-source picker) stretched
+              // full-screen instead of wrapping content. The ConstrainedBox
+              // caps tall option lists (e.g. the 11-item calculation-method
+              // list) so they scroll instead of overflowing.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight:
+                      MediaQuery.of(sheetContext).size.height * 0.55,
+                ),
                 child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
                   child: child,
                 ),
               ),
             ],
           ),
         ),
-      isScrollControlled: true,
     );
   }
 

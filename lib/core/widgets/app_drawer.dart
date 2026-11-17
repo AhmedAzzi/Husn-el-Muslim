@@ -95,7 +95,7 @@ class AppDrawer extends StatelessWidget {
                   },
                 );
               }),
-              const Divider(thickness: 0.3),
+              const Divider(thickness: 0.5),
             ],
           ],
         );

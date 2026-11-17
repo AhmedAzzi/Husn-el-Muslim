@@ -49,63 +49,170 @@ class _KhatmaBoardScreenState extends State<KhatmaBoardScreen> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: HusnAppBar.back(title: l.t('khatma')),
-        body: FutureBuilder<List<dynamic>>(
-          future: _future,
-          builder: (context, snap) {
-            if (!snap.hasData) {
-              return const HusnLoading();
-            }
-            final list = (snap.data![0] as List).cast<Khatma>();
-            final active = snap.data![1] as Khatma?;
-            if (list.isEmpty) {
-              return Center(child: Text(l.t('no_khatma')));
-            }
-            return ListView.builder(
-              itemCount: list.length,
-              itemBuilder: (context, i) {
-                final k = list[i];
-                final isActive = k.id == active?.id;
-                return Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  child: ListTile(
-                    leading: Icon(
-                      k.isCompleted ? Icons.task_alt : Icons.menu_book,
-                      color: isActive
-                          ? HusnTheme.primary
-                          : Theme.of(context).iconTheme.color,
+      child: SafeArea(
+        child: Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          appBar: HusnAppBar.back(title: l.t('khatma')),
+          body: FutureBuilder<List<dynamic>>(
+            future: _future,
+            builder: (context, snap) {
+              if (!snap.hasData) {
+                return const HusnLoading();
+              }
+              final list = (snap.data![0] as List).cast<Khatma>();
+              final active = snap.data![1] as Khatma?;
+              if (list.isEmpty) {
+                return Center(child: Text(l.t('no_khatma')));
+              }
+              return ListView.builder(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                itemCount: list.length,
+                itemBuilder: (context, i) {
+                  final k = list[i];
+                  final isActive = k.id == active?.id;
+                  final dark =
+                      Theme.of(context).brightness == Brightness.dark;
+                  final badgeColor = k.isCompleted
+                      ? Colors.green
+                      : isActive
+                          ? HusnTheme.gold
+                          : Colors.grey;
+                  final badgeLabel = k.isCompleted
+                      ? 'مكتملة'
+                      : isActive
+                          ? 'النشطة'
+                          : (k.status == KhatmaStatus.paused
+                              ? 'مؤجلة'
+                              : 'جاهزة');
+                  final pct = (k.versesRead / 6236).clamp(0.0, 1.0);
+                  return Container(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
                     ),
-                    title: Text(
-                      k.name,
-                      style: const TextStyle(fontFamily: HusnTheme.fontFamily),
+                    decoration: BoxDecoration(
+                      color: dark ? const Color(0xFF1E1E28) : Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: isActive
+                            ? HusnTheme.gold.withValues(alpha: 0.55)
+                            : (dark
+                                ? Colors.white.withValues(alpha: 0.06)
+                                : Colors.black.withValues(alpha: 0.05)),
+                        width: isActive ? 1.4 : 1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black
+                              .withValues(alpha: dark ? 0.25 : 0.05),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
-                    subtitle: Text(
-                      _subtitle(k),
-                      style: const TextStyle(fontFamily: HusnTheme.fontFamily),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () async {
+                        if (!k.isCompleted) {
+                          await service.setActive(k.id);
+                          await Get.find<NakhtemController>().refresh();
+                          _refresh();
+                        }
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: HusnTheme.gold
+                                        .withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Icon(
+                                    k.isCompleted
+                                        ? Icons.task_alt_outlined
+                                        : Icons.menu_book_outlined,
+                                    size: 20,
+                                    color: isActive
+                                        ? HusnTheme.gold
+                                        : Theme.of(context).iconTheme.color,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    k.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontFamily: HusnTheme.fontFamily,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: badgeColor.withValues(alpha: 0.13),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: badgeColor.withValues(alpha: 0.4),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    badgeLabel,
+                                    style: TextStyle(
+                                      fontFamily: HusnTheme.fontFamily,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: badgeColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: LinearProgressIndicator(
+                                value: pct,
+                                minHeight: 7,
+                                backgroundColor: dark
+                                    ? Colors.white10
+                                    : Colors.black.withValues(alpha: 0.07),
+                                valueColor:
+                                    const AlwaysStoppedAnimation<Color>(
+                                  HusnTheme.gold,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              _subtitle(k),
+                              style: TextStyle(
+                                fontFamily: HusnTheme.fontFamily,
+                                fontSize: 13,
+                                color: dark ? Colors.white60 : Colors.black54,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    trailing: isActive
-                        ? const Icon(
-                            Icons.radio_button_checked,
-                            color: HusnTheme.primary,
-                          )
-                        : null,
-                    onTap: () async {
-                      if (!k.isCompleted) {
-                        await service.setActive(k.id);
-                        await Get.find<NakhtemController>().refresh();
-                        _refresh();
-                      }
-                    },
-                  ),
-                );
-              },
-            );
-          },
+                  );
+                },
+              );
+            },
+          ),
         ),
       ),
     );

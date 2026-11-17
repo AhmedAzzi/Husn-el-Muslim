@@ -25,6 +25,19 @@ void main() {
       expect(ar.sheetMinutes(15), '15 دقائق');
     });
 
+    test('sheetHours', () {
+      expect(ar.sheetHours(1), '1 ساعة');
+      expect(ar.sheetHours(2), '2 ساعتان');
+      expect(ar.sheetHours(7), '7 ساعات');
+    });
+
+    test('sheetHoursMinutes', () {
+      expect(ar.sheetHoursMinutes(ar.sheetHours(1), ar.sheetMinutes(10)),
+          '1 ساعة و 10 دقائق');
+      expect(ar.sheetHoursMinutes(ar.sheetHours(2), ar.sheetMinutes(5)),
+          '2 ساعتان و 5 دقائق');
+    });
+
     test('nsDndMinutes', () {
       expect(ar.nsDndMinutes(1), '1 دقيقة');
       expect(ar.nsDndMinutes(2), '2 دقيقتان');
@@ -52,28 +65,23 @@ void main() {
       expect(ar.nsBedtimeRelativeSub(1), 'الفجر − 1 ساعة');
       expect(ar.nsBedtimeRelativeSub(7), 'الفجر − 7 ساعات');
     });
-  });
 
-  group('english plurals interpolate the count', () {
-    final en = loc('en');
-
-    test('spot checks', () {
-      expect(en.trackDays(1), '1 day');
-      expect(en.trackDays(4), '4 days');
-      expect(en.sheetMinutes(5), '5 minutes');
-      expect(en.mmMosqueCount(1), '1 mosque');
-      expect(en.azTimes(1), 'once');
-      expect(en.azTimes(3), '3 times');
-      expect(en.nsDndMinutes(20), '20 minutes');
+    test('chMemorySubtitle', () {
+      expect(ar.chMemorySubtitle(4), 'اقلب البطاقات وطابق 4 أزواج');
+      expect(ar.chMemorySubtitle(6), 'اقلب البطاقات وطابق 6 أزواج');
+      expect(ar.chMemorySubtitle(8), 'اقلب البطاقات وطابق 8 أزواج');
     });
   });
 
   test('no rendered plural contains a literal #', () {
-    for (final l in [loc('ar'), loc('en'), loc('fr')]) {
+    for (final l in [loc('ar')]) {
       for (final s in [
         l.trackDays(0),
         l.trackDays(2),
         l.sheetMinutes(3),
+        l.sheetHours(2),
+        l.sheetHoursMinutes(l.sheetHours(1), l.sheetMinutes(10)),
+        l.chMemorySubtitle(4),
         l.sheetQuestions(1),
         l.sheetQuestions(3),
         l.nsDndMinutes(10),

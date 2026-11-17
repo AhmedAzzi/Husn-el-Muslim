@@ -59,17 +59,18 @@
   "qiblaRetry": "إعادة المحاولة",
   "qiblaNoLocation": "تعذر تحديد الموقع — فعّل GPS أو حدد موقع الصلاة أولاً",
   "qiblaNoSensor": "البوصلة غير متاحة على هذا الجهاز — اتجاه القبلة محسوب أدناه بدون بوصلة حية",
+  "qiblaSignalGood": "إشارة البوصلة جيدة",
+  "qiblaSignalFair": "إشارة متوسطة — أبعد الهاتف عن الأجسام المعدنية",
+  "qiblaSignalPoor": "تداخل مغناطيسي قوي — حرّك الهاتف على شكل 8 بعيداً عن المعادن",
+  "qiblaSourceGps": "الموقع الحالي (GPS)",
+  "qiblaSourceSaved": "موقع الصلاة المحفوظ",
+  "qiblaOpenMap": "فتح الاتجاه إلى الكعبة",
   "awakeTitle": "هل أنت مستيقظ؟",
   "awakeSubtitle": "أكملت التحدي — أكّد استيقاظك لتسجيل الفجر",
   "iAmAwake": "أنا مستيقظ",
   "wellDone": "أحسنت",
   "wokeForFajr": "لقد استيقظت لصلاة الفجر",
   "continueBtn": "متابعة",
-  "settingsLanguage": "اللغة",
-  "settingsLanguageSubtitle": "لغة واجهة التطبيق",
-  "langArabic": "العربية",
-  "langEnglish": "English",
-  "langFrench": "Français",
   "diagTitle": "التشخيص المتقدم",
   "diagPermissions": "حالة الأذونات",
   "diagExactTitle": "المنبهات الدقيقة",
@@ -117,7 +118,14 @@
   "chMathSubtitle": "حل المسألة لإيقاف المنبه",
   "chMathHint": "اكتب الإجابة بالأرقام",
   "chMemoryTitle": "تحدي الذاكرة",
-  "chMemorySubtitle": "اقلب البطاقات وطابق الأزواج الأربعة",
+  "@chMemorySubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chMemorySubtitle": "اقلب البطاقات وطابق {count, plural, one {{count} زوج} two {{count} زوجان} other {{count} أزواج}}",
   "@chMatched": {
     "placeholders": {
       "done": {
@@ -174,6 +182,25 @@
     }
   },
   "sheetMinutes": "{count, plural, one {{count} دقيقة} two {{count} دقيقتان} other {{count} دقائق}}",
+  "@sheetHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetHours": "{count, plural, one {{count} ساعة} two {{count} ساعتان} other {{count} ساعات}}",
+  "@sheetHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "sheetHoursMinutes": "{hours} و {minutes}",
   "sheetQuestionCount": "عدد أسئلة التحدي",
   "@sheetQuestions": {
     "placeholders": {
@@ -250,6 +277,7 @@
   "nsSoundCustom": "ملف مخصص",
   "nsSoundCustomSub": "ملف صوتي من جهازك",
   "nsPickAudio": "اختيار ملف صوتي",
+  "nsPickAudioFailed": "تعذّر فتح اختيار الملفات — تأكد من وجود متصفح ملفات على الجهاز",
   "nsChangeAudio": "تم الاختيار — تغيير الملف",
   "nsPreviewSound": "معاينة الصوت",
   "nsPreviewPlaying": "تشغيل معاينة الصوت…",
@@ -271,6 +299,8 @@
   "nsTahajjudFixed": "وقت ثابت",
   "nsFajrExtra": "إعادة التنبيه للنوم الثقيل",
   "nsFajrExtraSub": "إعادة تحدي الفجر بعد الفجر (+دقائق)",
+  "nsSnoozeTitle": "غفوة",
+  "nsSnoozeRepeat": "يتكرر حتى الاستيقاظ",
   "nsPreviewTry": "جرّب التحدي الآن",
   "nsBedtime": "تذكير النوم",
   "nsBedtimeSub": "يساعدك على النوم مبكراً لتدرك الفجر",
@@ -288,6 +318,10 @@
   "nsSkippedTonight": "تم تخطي تذكير الليلة فقط",
   "nsPrePrayer": "تذكير قبل الصلاة",
   "nsPrePrayerSub": "تنبيه هادئ قبل كل صلاة مختارة",
+  "nsPrePrayerQuiet": "تنبيه هادئ",
+  "nsPrePrayerQuietSub": "إشعار صامت فقط",
+  "nsPrePrayerAlarm": "منبه صوتي",
+  "nsPrePrayerAlarmSub": "منبه مسموع مع صوت",
   "nsBeforePrayerBy": "قبل الصلاة بـ:",
   "nsPostPrayer": "تذكير بعد الصلاة",
   "nsPostPrayerSub": "تذكير بالأذكار بعد الإقامة لكل صلاة مختارة",
@@ -538,12 +572,6 @@
   "stHomeRuqyahSub": "الرقية الشرعية",
   "stHomeMosqueMapSub": "مواقيت المساجد القريبة",
   "stHomeSet": "تم تعيين الصفحة الرئيسية (تُطبق عند إعادة الفتح)",
-  "stLanguageTitle": "اللغة / Language",
-  "stLanguagePicker": "اللغة / Language / Langue",
-  "stLanguagePickerSub": "اختر لغة واجهة التطبيق",
-  "stLangArSub": "لغة الواجهة الافتراضية",
-  "stLangEnSub": "Application language",
-  "stLangFrSub": "Langue de l'interface",
   "stInteraction": "المسبحة والتفاعل",
   "stClickSound": "صوت النقرة",
   "stClickSoundSub": "تشغيل صوت خفيف عند الضغط على المسبحة",
@@ -686,7 +714,7 @@
   },
   "stCoords": "الإحداثيات: {lat}, {lon}",
   "stNoMosque": "لم يتم تحديد مسجد بعد",
-  "stOpenMapChoose": "انقر لفتح الخريطة واختيار مسجدك",
+  "stOpenMapChoose": "انقر لاختيار مسجدك من القائمة",
   "@stCityChange": {
     "placeholders": {
       "city": {
@@ -697,6 +725,8 @@
   "stCityChange": "المدينة: {city} • انقر للتغيير",
   "stChangeMosque": "تغيير المسجد",
   "stChooseMosque": "اختيار مسجد",
+  "stMosquePickerSub": "أقرب المساجد إلى موقعك مرتبة حسب المسافة",
+  "stMosquePickerEmpty": "تعذر تحميل قائمة المساجد — تحقق من الاتصال بالإنترنت ثم أعد المحاولة",
   "stMosqueBadge": "مواقيت المسجد",
   "stCalcBadge": "محسوبة",
   "stNotifHub": "التنبيهات والأذان",
@@ -786,7 +816,7 @@
   "nsWakeupAdhkar": "تنبيه أذكار الاستيقاظ",
   "nsWakeupAdhkarSub": "تذكير مبارك بأذكار الاستيقاظ من النوم عند الفجر",
   "nsSleepAdhkar": "تنبيه أذكار النوم",
-  "nsSleepAdhkarSub": "تذكير مبارك بأذكار النوم قبل موعد نومك",
+  "nsSleepAdhkarSub": "تذكير مبارك بأذكار النوم عند موعد نومك",
   "nsFridayKahf": "تذكير سورة الكهف يوم الجمعة",
   "nsFridayKahfSub": "تذكير صباح كل جمعة بقراءة سورة الكهف نوراً بين الجمعتين",
   "nsFridayKahfTitle": "سورة الكهف",

@@ -113,18 +113,17 @@ void main() {
     expect(find.text('سيرن منبه التجربة بعد 5 ثوانٍ'), findsOneWidget);
   });
 
-  testWidgets('English locale renders translated strings', (tester) async {
+  testWidgets('Arabic locale renders translated strings', (tester) async {
     await tester.pumpWidget(GetMaterialApp(
-      locale: const Locale('en'),
+      locale: const Locale('ar'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: const DiagnosticsScreen(),
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('Advanced Diagnostics'), findsOneWidget);
-    expect(find.text('Reschedule all alarms'), findsOneWidget);
-    expect(find.text('Allowed — the Fajr alarm rings on time'),
-        findsOneWidget);
+    expect(find.text('التشخيص المتقدم'), findsOneWidget);
+    expect(find.text('إعادة جدولة كل المنبهات'), findsOneWidget);
+    expect(find.text('مسموح — منبه الفجر يعمل بدقة'), findsOneWidget);
   });
 }

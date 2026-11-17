@@ -45,7 +45,19 @@ app.*.map.json
 /android/app/release
 /android/build/
 
-# Release signing — NEVER commit these
+# Release signing - NEVER commit these
 android/key.properties
 *.jks
 *.keystore
+
+# Generated mushaf word-database artifacts (hundreds of MB, exceed
+# GitHub file limits, reproducible offline — never commit).
+# Rebuild the derived DB with: dart run tool/build_mushaf_db.dart
+assets/mushafs/warsh/data/quran.db
+assets/mushafs/warsh/data/quran_db.json
+
+# Local tooling caches and machine-specific IDE state.
+# Only the current graphify snapshot (top-level graph.json / GRAPH_REPORT.md)
+# is tracked; regenerable cache and dated snapshots stay local.
+graphify-out/*/
+.vscode/

@@ -58,6 +58,17 @@ void main() {
   });
 
   group('MemoryChallenge', () {
+    test('pairs scale with difficulty (easy 4, medium 6, hard 8)', () {
+      expect(memoryPairsForDifficulty(ChallengeDifficulty.easy), 4);
+      expect(memoryPairsForDifficulty(ChallengeDifficulty.medium), 6);
+      expect(memoryPairsForDifficulty(ChallengeDifficulty.hard), 8);
+      for (final pairs in [4, 6, 8]) {
+        final c = MemoryChallenge(pairs: pairs, rng: Random(3))..start();
+        expect(c.tiles, hasLength(pairs * 2));
+        expect(c.targetCount, pairs);
+      }
+    });
+
     test('matching all 4 pairs completes the challenge', () {
       final c = MemoryChallenge(pairs: 4, rng: Random(3))..start();
       expect(c.tiles, hasLength(8));

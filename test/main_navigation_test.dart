@@ -108,6 +108,8 @@ void main() {
 
     test('goToPage resolves the default destination per page', () {
       final nav = MainNavController();
+      nav.goToPage(1);
+      expect(nav.destination.value, MainDestination.quran);
       nav.goToPage(3);
       expect(nav.destination.value, MainDestination.mawaqit);
       nav.goToPage(99);

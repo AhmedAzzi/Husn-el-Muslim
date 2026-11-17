@@ -39,77 +39,79 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: HusnAppBar.back(title: l.t('statistics')),
-        body: RefreshIndicator(
-          onRefresh: () async {
-            await ctl.refresh();
-            await _loadWeek();
-          },
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Obx(() {
-                final total = ctl.cumulative.value?.totalVerses ?? 0;
-                final today = ctl.todayCount.value;
-                final yesterday = ctl.yesterdayCount.value;
-                final minutes = ctl.todayMinutes.value;
-                final streak = ctl.currentStreak.value;
-                final longest = ctl.longestStreak.value;
-                final activeDays = ctl.cumulative.value?.activeDays ?? 0;
-                return Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _bigStat(
-                            l.t('today'),
-                            '$today',
-                            l.t('minutes'),
-                            '$minutes د',
+      child: SafeArea(
+        child: Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          appBar: HusnAppBar.back(title: l.t('statistics')),
+          body: RefreshIndicator(
+            onRefresh: () async {
+              await ctl.refresh();
+              await _loadWeek();
+            },
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Obx(() {
+                  final total = ctl.cumulative.value?.totalVerses ?? 0;
+                  final today = ctl.todayCount.value;
+                  final yesterday = ctl.yesterdayCount.value;
+                  final minutes = ctl.todayMinutes.value;
+                  final streak = ctl.currentStreak.value;
+                  final longest = ctl.longestStreak.value;
+                  final activeDays = ctl.cumulative.value?.activeDays ?? 0;
+                  return Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _bigStat(
+                              l.t('today'),
+                              '$today',
+                              l.t('minutes'),
+                              '$minutes د',
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _bigStat(
-                            l.t('total_verses'),
-                            '$total',
-                            l.t('streak'),
-                            '$streak يوم',
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _bigStat(
+                              l.t('total_verses'),
+                              '$total',
+                              l.t('streak'),
+                              '$streak يوم',
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _bigStat(
-                              'أمس', '$yesterday', 'أطول سلسلة', '$longest'),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _bigStat('أيام نشطة', '$activeDays', 'المجموع',
-                              '$total آية'),
-                        ),
-                      ],
-                    ),
-                  ],
-                );
-              }),
-              const SizedBox(height: 24),
-              const Text(
-                'آخر ٧ أيام',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: HusnTheme.fontFamily,
-                  fontSize: HusnTheme.fontSize18,
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _bigStat(
+                                'أمس', '$yesterday', 'أطول سلسلة', '$longest'),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _bigStat('أيام نشطة', '$activeDays',
+                                'المجموع', '$total آية'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+                }),
+                const SizedBox(height: 24),
+                const Text(
+                  'آخر ٧ أيام',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: HusnTheme.fontFamily,
+                    fontSize: HusnTheme.fontSize18,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              if (_week.isNotEmpty) _weekChart(_week),
-            ],
+                const SizedBox(height: 8),
+                if (_week.isNotEmpty) _weekChart(_week),
+              ],
+            ),
           ),
         ),
       ),

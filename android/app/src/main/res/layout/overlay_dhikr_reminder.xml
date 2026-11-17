@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Floating dhikr reminder card. Fully RTL.
      Static structure only — DhikrOverlayUi binds the dhikr text, the Amiri
-     typeface, entrance/exit animations and the 5s countdown progress.
+     typeface, entrance/exit animations and the adaptive countdown progress
+     (10..20s by text length, tap-to-dismiss).
      IDs dhikr_* are part of the DhikrOverlayUi contract: do not rename
      them (the view binding + PrayerTimeService depend on them).
      Replaces the programmatic card previously built inline in
      PrayerTimeService.triggerDhikrOverlay (same 280dp width, same
-     rose→gold border, same dark inner card, same 3dp progress bar). -->
+     rose-gold border, same dark inner card, same 3dp progress bar). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/dhikr_root"

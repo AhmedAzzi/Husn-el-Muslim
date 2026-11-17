@@ -55,237 +55,241 @@ class _TodoScreenState extends State<TodoScreen> {
     final loc = AppLocalizations.of(context)!;
     const accentColor = Color(0xFFD64463);
 
-    return Scaffold(
-      resizeToAvoidBottomInset: true,
-      drawer: const AppDrawer(),
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(kToolbarHeight),
-        child: Obx(() {
-          final isSearching = _controller.isSearching.value;
+    return SafeArea(
+      child: Scaffold(
+        resizeToAvoidBottomInset: true,
+        drawer: const AppDrawer(),
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(kToolbarHeight),
+          child: Obx(() {
+            final isSearching = _controller.isSearching.value;
 
-          return HusnAppBar(
-            title: isSearching ? null : loc.navTodo,
-            titleWidget: isSearching
-                ? Container(
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      focusNode: _searchFocus,
-                      autofocus: true,
-                      onChanged: (val) => _controller.updateSearchQuery(val),
-                      style: const TextStyle(
-                        fontFamily: 'Amiri',
-                        color: Colors.white,
-                        fontSize: 16,
+            return HusnAppBar(
+              title: isSearching ? null : loc.navTodo,
+              titleWidget: isSearching
+                  ? Container(
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      decoration: InputDecoration(
-                        hintText: loc.todoSearchTasks,
-                        hintStyle: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.6),
+                      child: TextField(
+                        controller: _searchController,
+                        focusNode: _searchFocus,
+                        autofocus: true,
+                        onChanged: (val) => _controller.updateSearchQuery(val),
+                        style: const TextStyle(
                           fontFamily: 'Amiri',
-                          fontSize: 15,
+                          color: Colors.white,
+                          fontSize: 16,
                         ),
-                        prefixIcon: const Icon(Icons.search,
-                            color: Colors.white70, size: 20),
-                        border: InputBorder.none,
-                        contentPadding:
-                            const EdgeInsets.symmetric(vertical: 10),
+                        decoration: InputDecoration(
+                          hintText: loc.todoSearchTasks,
+                          hintStyle: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.6),
+                            fontFamily: 'Amiri',
+                            fontSize: 15,
+                          ),
+                          prefixIcon: const Icon(Icons.search,
+                              color: Colors.white70, size: 20),
+                          border: InputBorder.none,
+                          contentPadding:
+                              const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                      ),
+                    )
+                  : null,
+              actions: [
+                // Manage categories (lists)
+                IconButton(
+                  icon: const Icon(
+                    Icons.category_rounded,
+                    color: Colors.white,
+                  ),
+                  tooltip: loc.todoCategory,
+                  onPressed: _showManageCategories,
+                ),
+                // Search toggle
+                IconButton(
+                  icon: Icon(
+                    isSearching ? Icons.close : Icons.search,
+                    color: Colors.white,
+                  ),
+                  onPressed: () {
+                    _controller.toggleSearch();
+                    if (_controller.isSearching.value) {
+                      _searchFocus.requestFocus();
+                    } else {
+                      _searchController.clear();
+                    }
+                  },
+                ),
+                // More Options Menu (Sorting, Completed Toggle)
+                PopupMenuButton<String>(
+                  icon:
+                      const Icon(Icons.more_vert_rounded, color: Colors.white),
+                  onSelected: (action) {
+                    switch (action) {
+                      case 'sort_manual':
+                        _controller.setSort(TodoSortType.manual);
+                        break;
+                      case 'sort_due':
+                        _controller.setSort(TodoSortType.dueDate);
+                        break;
+                      case 'sort_priority':
+                        _controller.setSort(TodoSortType.priority);
+                        break;
+                      case 'sort_title':
+                        _controller.setSort(TodoSortType.title);
+                        break;
+                      case 'sort_created':
+                        _controller.setSort(TodoSortType.createdAt);
+                        break;
+                      case 'toggle_completed':
+                        _controller.showCompletedSection.value =
+                            !_controller.showCompletedSection.value;
+                        break;
+                      case 'clear_completed':
+                        _controller.clearCompleted();
+                        break;
+                    }
+                  },
+                  itemBuilder: (ctx) => [
+                    PopupMenuItem(
+                      enabled: false,
+                      child: Text(
+                        loc.todoSortBy,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white70 : Colors.black87,
+                        ),
                       ),
                     ),
-                  )
-                : null,
-            actions: [
-              // Manage categories (lists)
-              IconButton(
-                icon: const Icon(
-                  Icons.category_rounded,
-                  color: Colors.white,
-                ),
-                tooltip: loc.todoCategory,
-                onPressed: _showManageCategories,
-              ),
-              // Search toggle
-              IconButton(
-                icon: Icon(
-                  isSearching ? Icons.close : Icons.search,
-                  color: Colors.white,
-                ),
-                onPressed: () {
-                  _controller.toggleSearch();
-                  if (_controller.isSearching.value) {
-                    _searchFocus.requestFocus();
-                  } else {
-                    _searchController.clear();
-                  }
-                },
-              ),
-              // More Options Menu (Sorting, Completed Toggle)
-              PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
-                onSelected: (action) {
-                  switch (action) {
-                    case 'sort_manual':
-                      _controller.setSort(TodoSortType.manual);
-                      break;
-                    case 'sort_due':
-                      _controller.setSort(TodoSortType.dueDate);
-                      break;
-                    case 'sort_priority':
-                      _controller.setSort(TodoSortType.priority);
-                      break;
-                    case 'sort_title':
-                      _controller.setSort(TodoSortType.title);
-                      break;
-                    case 'sort_created':
-                      _controller.setSort(TodoSortType.createdAt);
-                      break;
-                    case 'toggle_completed':
-                      _controller.showCompletedSection.value =
-                          !_controller.showCompletedSection.value;
-                      break;
-                    case 'clear_completed':
-                      _controller.clearCompleted();
-                      break;
-                  }
-                },
-                itemBuilder: (ctx) => [
-                  PopupMenuItem(
-                    enabled: false,
-                    child: Text(
-                      loc.todoSortBy,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white70 : Colors.black87,
+                    CheckedPopupMenuItem(
+                      value: 'sort_manual',
+                      checked:
+                          _controller.activeSort.value == TodoSortType.manual,
+                      child: Text(loc.todoSortManual),
+                    ),
+                    CheckedPopupMenuItem(
+                      value: 'sort_due',
+                      checked:
+                          _controller.activeSort.value == TodoSortType.dueDate,
+                      child: Text(loc.todoSortDueDate),
+                    ),
+                    CheckedPopupMenuItem(
+                      value: 'sort_priority',
+                      checked:
+                          _controller.activeSort.value == TodoSortType.priority,
+                      child: Text(loc.todoSortPriority),
+                    ),
+                    CheckedPopupMenuItem(
+                      value: 'sort_title',
+                      checked:
+                          _controller.activeSort.value == TodoSortType.title,
+                      child: Text(loc.todoSortTitle),
+                    ),
+                    CheckedPopupMenuItem(
+                      value: 'sort_created',
+                      checked: _controller.activeSort.value ==
+                          TodoSortType.createdAt,
+                      child: Text(loc.todoSortCreatedAt),
+                    ),
+                    const PopupMenuDivider(),
+                    PopupMenuItem(
+                      value: 'toggle_completed',
+                      child: Text(_controller.showCompletedSection.value
+                          ? loc.todoHideCompleted
+                          : loc.todoShowCompleted),
+                    ),
+                    PopupMenuItem(
+                      value: 'clear_completed',
+                      child: Text(
+                        loc.todoClearCompleted,
+                        style: const TextStyle(color: Color(0xFF9B2C2C)),
                       ),
                     ),
-                  ),
-                  CheckedPopupMenuItem(
-                    value: 'sort_manual',
-                    checked:
-                        _controller.activeSort.value == TodoSortType.manual,
-                    child: Text(loc.todoSortManual),
-                  ),
-                  CheckedPopupMenuItem(
-                    value: 'sort_due',
-                    checked:
-                        _controller.activeSort.value == TodoSortType.dueDate,
-                    child: Text(loc.todoSortDueDate),
-                  ),
-                  CheckedPopupMenuItem(
-                    value: 'sort_priority',
-                    checked:
-                        _controller.activeSort.value == TodoSortType.priority,
-                    child: Text(loc.todoSortPriority),
-                  ),
-                  CheckedPopupMenuItem(
-                    value: 'sort_title',
-                    checked: _controller.activeSort.value == TodoSortType.title,
-                    child: Text(loc.todoSortTitle),
-                  ),
-                  CheckedPopupMenuItem(
-                    value: 'sort_created',
-                    checked:
-                        _controller.activeSort.value == TodoSortType.createdAt,
-                    child: Text(loc.todoSortCreatedAt),
-                  ),
-                  const PopupMenuDivider(),
-                  PopupMenuItem(
-                    value: 'toggle_completed',
-                    child: Text(_controller.showCompletedSection.value
-                        ? loc.todoHideCompleted
-                        : loc.todoShowCompleted),
-                  ),
-                  PopupMenuItem(
-                    value: 'clear_completed',
-                    child: Text(
-                      loc.todoClearCompleted,
-                      style: const TextStyle(color: Color(0xFF9B2C2C)),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          );
-        }),
-      ),
-      body: Obx(() {
-        if (_controller.isLoading.value) {
-          return const Center(
-            child: CircularProgressIndicator(color: accentColor),
-          );
-        }
+                  ],
+                ),
+              ],
+            );
+          }),
+        ),
+        body: Obx(() {
+          if (_controller.isLoading.value) {
+            return const Center(
+              child: CircularProgressIndicator(color: accentColor),
+            );
+          }
 
-        final active = _controller.activeTasks;
-        final completed = _controller.completedTasks;
-        final isManualSort =
-            _controller.activeSort.value == TodoSortType.manual;
+          final active = _controller.activeTasks;
+          final completed = _controller.completedTasks;
+          final isManualSort =
+              _controller.activeSort.value == TodoSortType.manual;
 
-        return Column(
-          children: [
-            // Super filter tabs — fixed, fits screen width, no scrolling
-            _buildFilterTabs(context),
-            // Category filter chips (worship / personal / work / general…)
-            _buildCategoryRow(context),
-            // Task List + Completed Section
-            Expanded(
-              child: active.isEmpty && completed.isEmpty
-                  ? _buildEmptyState(context)
-                  : ListView(
-                      padding: const EdgeInsets.only(top: 8, bottom: 8),
-                      children: [
-                        // Active Tasks
-                        if (isManualSort)
-                          ReorderableListView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: active.length,
-                            onReorder: _controller.reorderTasks,
-                            itemBuilder: (ctx, index) {
-                              final task = active[index];
-                              return TodoTaskTile(
-                                key: ValueKey('active_${task.id}'),
-                                task: task,
-                                isReorderable: true,
-                                onTap: () =>
-                                    TodoDetailSheet.show(context, task),
-                              );
-                            },
-                          )
-                        else
-                          ...active.map((task) => TodoTaskTile(
-                                key: ValueKey('active_${task.id}'),
-                                task: task,
-                                isReorderable: false,
-                                onTap: () =>
-                                    TodoDetailSheet.show(context, task),
-                              )),
-
-                        // Completed Tasks Collapsible Section
-                        if (completed.isNotEmpty &&
-                            _controller.showCompletedSection.value) ...[
-                          const SizedBox(height: 16),
-                          _buildCompletedHeader(context, completed.length),
-                          if (_completedExpanded)
-                            ...completed.map((task) => TodoTaskTile(
-                                  key: ValueKey('comp_${task.id}'),
+          return Column(
+            children: [
+              // Super filter tabs — fixed, fits screen width, no scrolling
+              _buildFilterTabs(context),
+              // Category filter chips (worship / personal / work / general…)
+              _buildCategoryRow(context),
+              // Task List + Completed Section
+              Expanded(
+                child: active.isEmpty && completed.isEmpty
+                    ? _buildEmptyState(context)
+                    : ListView(
+                        padding: const EdgeInsets.only(top: 8, bottom: 8),
+                        children: [
+                          // Active Tasks
+                          if (isManualSort)
+                            ReorderableListView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: active.length,
+                              onReorder: _controller.reorderTasks,
+                              itemBuilder: (ctx, index) {
+                                final task = active[index];
+                                return TodoTaskTile(
+                                  key: ValueKey('active_${task.id}'),
+                                  task: task,
+                                  isReorderable: true,
+                                  onTap: () =>
+                                      TodoDetailSheet.show(context, task),
+                                );
+                              },
+                            )
+                          else
+                            ...active.map((task) => TodoTaskTile(
+                                  key: ValueKey('active_${task.id}'),
                                   task: task,
                                   isReorderable: false,
                                   onTap: () =>
                                       TodoDetailSheet.show(context, task),
                                 )),
+
+                          // Completed Tasks Collapsible Section
+                          if (completed.isNotEmpty &&
+                              _controller.showCompletedSection.value) ...[
+                            const SizedBox(height: 16),
+                            _buildCompletedHeader(context, completed.length),
+                            if (_completedExpanded)
+                              ...completed.map((task) => TodoTaskTile(
+                                    key: ValueKey('comp_${task.id}'),
+                                    task: task,
+                                    isReorderable: false,
+                                    onTap: () =>
+                                        TodoDetailSheet.show(context, task),
+                                  )),
+                          ],
                         ],
-                      ],
-                    ),
-            ),
-            // Docked Quick-Add Bar right at the bottom of the Column
-            const TodoQuickAddBar(),
-          ],
-        );
-      }),
+                      ),
+              ),
+              // Docked Quick-Add Bar right at the bottom of the Column
+              const TodoQuickAddBar(),
+            ],
+          );
+        }),
+      ),
     );
   }
 
@@ -847,7 +851,6 @@ class _ActionChip extends StatelessWidget {
         ),
       ),
     );
-
   }
 }
 

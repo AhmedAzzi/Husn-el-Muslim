@@ -108,6 +108,26 @@ class AppLocalizationsAr extends AppLocalizations {
       'البوصلة غير متاحة على هذا الجهاز — اتجاه القبلة محسوب أدناه بدون بوصلة حية';
 
   @override
+  String get qiblaSignalGood => 'إشارة البوصلة جيدة';
+
+  @override
+  String get qiblaSignalFair =>
+      'إشارة متوسطة — أبعد الهاتف عن الأجسام المعدنية';
+
+  @override
+  String get qiblaSignalPoor =>
+      'تداخل مغناطيسي قوي — حرّك الهاتف على شكل 8 بعيداً عن المعادن';
+
+  @override
+  String get qiblaSourceGps => 'الموقع الحالي (GPS)';
+
+  @override
+  String get qiblaSourceSaved => 'موقع الصلاة المحفوظ';
+
+  @override
+  String get qiblaOpenMap => 'فتح الاتجاه إلى الكعبة';
+
+  @override
   String get awakeTitle => 'هل أنت مستيقظ؟';
 
   @override
@@ -124,21 +144,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get continueBtn => 'متابعة';
-
-  @override
-  String get settingsLanguage => 'اللغة';
-
-  @override
-  String get settingsLanguageSubtitle => 'لغة واجهة التطبيق';
-
-  @override
-  String get langArabic => 'العربية';
-
-  @override
-  String get langEnglish => 'English';
-
-  @override
-  String get langFrench => 'Français';
 
   @override
   String get diagTitle => 'التشخيص المتقدم';
@@ -265,7 +270,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chMemoryTitle => 'تحدي الذاكرة';
 
   @override
-  String get chMemorySubtitle => 'اقلب البطاقات وطابق الأزواج الأربعة';
+  String chMemorySubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أزواج',
+      two: '$count زوجان',
+      one: '$count زوج',
+    );
+    return 'اقلب البطاقات وطابق $_temp0';
+  }
 
   @override
   String chMatched(int done, int total) {
@@ -357,6 +371,23 @@ class AppLocalizationsAr extends AppLocalizations {
       one: '$count دقيقة',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sheetHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ساعات',
+      two: '$count ساعتان',
+      one: '$count ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sheetHoursMinutes(String hours, String minutes) {
+    return '$hours و $minutes';
   }
 
   @override
@@ -542,6 +573,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nsPickAudio => 'اختيار ملف صوتي';
 
   @override
+  String get nsPickAudioFailed =>
+      'تعذّر فتح اختيار الملفات — تأكد من وجود متصفح ملفات على الجهاز';
+
+  @override
   String get nsChangeAudio => 'تم الاختيار — تغيير الملف';
 
   @override
@@ -605,6 +640,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nsFajrExtraSub => 'إعادة تحدي الفجر بعد الفجر (+دقائق)';
 
   @override
+  String get nsSnoozeTitle => 'غفوة';
+
+  @override
+  String get nsSnoozeRepeat => 'يتكرر حتى الاستيقاظ';
+
+  @override
   String get nsPreviewTry => 'جرّب التحدي الآن';
 
   @override
@@ -642,6 +683,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get nsPrePrayerSub => 'تنبيه هادئ قبل كل صلاة مختارة';
+
+  @override
+  String get nsPrePrayerQuiet => 'تنبيه هادئ';
+
+  @override
+  String get nsPrePrayerQuietSub => 'إشعار صامت فقط';
+
+  @override
+  String get nsPrePrayerAlarm => 'منبه صوتي';
+
+  @override
+  String get nsPrePrayerAlarmSub => 'منبه مسموع مع صوت';
 
   @override
   String get nsBeforePrayerBy => 'قبل الصلاة بـ:';
@@ -1088,24 +1141,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get stHomeSet => 'تم تعيين الصفحة الرئيسية (تُطبق عند إعادة الفتح)';
 
   @override
-  String get stLanguageTitle => 'اللغة / Language';
-
-  @override
-  String get stLanguagePicker => 'اللغة / Language / Langue';
-
-  @override
-  String get stLanguagePickerSub => 'اختر لغة واجهة التطبيق';
-
-  @override
-  String get stLangArSub => 'لغة الواجهة الافتراضية';
-
-  @override
-  String get stLangEnSub => 'Application language';
-
-  @override
-  String get stLangFrSub => 'Langue de l\'interface';
-
-  @override
   String get stInteraction => 'المسبحة والتفاعل';
 
   @override
@@ -1425,7 +1460,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get stNoMosque => 'لم يتم تحديد مسجد بعد';
 
   @override
-  String get stOpenMapChoose => 'انقر لفتح الخريطة واختيار مسجدك';
+  String get stOpenMapChoose => 'انقر لاختيار مسجدك من القائمة';
 
   @override
   String stCityChange(String city) {
@@ -1437,6 +1472,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get stChooseMosque => 'اختيار مسجد';
+
+  @override
+  String get stMosquePickerSub => 'أقرب المساجد إلى موقعك مرتبة حسب المسافة';
+
+  @override
+  String get stMosquePickerEmpty =>
+      'تعذر تحميل قائمة المساجد — تحقق من الاتصال بالإنترنت ثم أعد المحاولة';
 
   @override
   String get stMosqueBadge => 'مواقيت المسجد';
@@ -1676,7 +1718,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nsSleepAdhkar => 'تنبيه أذكار النوم';
 
   @override
-  String get nsSleepAdhkarSub => 'تذكير مبارك بأذكار النوم قبل موعد نومك';
+  String get nsSleepAdhkarSub => 'تذكير مبارك بأذكار النوم عند موعد نومك';
 
   @override
   String get nsFridayKahf => 'تذكير سورة الكهف يوم الجمعة';

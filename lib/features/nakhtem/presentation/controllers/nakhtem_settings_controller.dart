@@ -93,13 +93,19 @@ class NakhtemSettingsController extends GetxController {
     await _persist();
   }
 
+  /// Legacy mushaf reciter slot, retained so the persisted
+  /// `mushaf_reciter_id` key never breaks migration. No UI writes it
+  /// anymore (mushaf removed); the khatma slot below is the live one.
   Future<void> setMushafReciter(String? id) async {
     settings.value = settings.value.copyWith(mushafReciterId: id ?? '');
     await _persist();
   }
 
   Future<void> setKhatmaReciter(String? id) async {
-    settings.value = settings.value.copyWith(khatmaReciterId: id ?? '');
+    final resolved = (id == null || id.isEmpty)
+        ? ReciterCatalog.defaultKhatmaReciterId
+        : id;
+    settings.value = settings.value.copyWith(khatmaReciterId: resolved);
     await _persist();
   }
 
@@ -126,10 +132,20 @@ class NakhtemSettingsController extends GetxController {
   /// Returns the reciter matching the current setting, or null.
   /// Resolves against the API list first, then the offline defaults, so a
   /// reciter picked while online keeps working across restarts.
+  /// Legacy mushaf-slot resolver (migration only — see [setMushafReciter]).
   Reciter? get selectedMushafReciter =>
       ReciterCatalog.byIdIn(reciters, settings.value.mushafReciterId);
 
-  /// Same as [selectedMushafReciter] but for the independent khatma slot.
-  Reciter? get selectedKhatmaReciter =>
-      ReciterCatalog.byIdIn(reciters, settings.value.khatmaReciterId);
+  /// Live khatma reciter slot. Empty (legacy rows that never chose) falls
+  /// back to Yassin Al-Jazaery so audio never goes silent by default;
+  /// an explicit non-empty choice is resolved as before (null when the
+  /// id is unknown, e.g. an online-only reciter while offline).
+  Reciter? get selectedKhatmaReciter {
+    final id = settings.value.khatmaReciterId;
+    if (id.isEmpty) {
+      return ReciterCatalog.byIdIn(
+          reciters, ReciterCatalog.defaultKhatmaReciterId);
+    }
+    return ReciterCatalog.byIdIn(reciters, id);
+  }
 }

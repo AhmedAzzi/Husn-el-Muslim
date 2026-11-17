@@ -193,6 +193,15 @@ object OverlayPrefs {
 /**
  * The single gate for unlock overlays. All entry points funnel through here
  * so one wake cycle can never produce more than one overlay.
+ *
+ * USER_PRESENT itself proves a genuine unlock happened, so it is the
+ * sufficient signal: the historic SCREEN_OFF-must-be-observed-first rule is
+ * intentionally relaxed. The old rule broke every restart path — if the
+ * process was dead at screen-off (swipe-kill, force-stop, OEM kill, reboot
+ * before app open), `screen_off_seen` stayed false and the NEXT unlock was
+ * wrongly suppressed. Bursts within one unlock are still deduped by the
+ * cycle flag + debounce below, and non-unlock events (app resume, activity
+ * start) never fire USER_PRESENT, so no spurious shows are introduced.
  */
 object UnlockGate {
     private const val TAG = "UnlockGate"
@@ -220,20 +229,39 @@ object UnlockGate {
     fun onScreenOn(@Suppress("UNUSED_PARAMETER") ctx: Context) {
     }
 
-    /** Unlock: show once iff a genuine OFF → unlock transition armed the gate. */
+    /** Reset a stale cycle (e.g. after reboot) so the next unlock can show. */
+    @Synchronized
+    fun resetCycle(ctx: Context) {
+        try {
+            OverlayPrefs.prefs(ctx).edit()
+                .putBoolean(OverlayPrefs.KEY_OFF_SEEN, false)
+                .putBoolean(OverlayPrefs.KEY_SHOWN_CYCLE, false)
+                .putLong(OverlayPrefs.KEY_LAST_SHOW, 0L)
+                .apply()
+        } catch (_: Exception) {
+        }
+    }
+
+    /** Unlock: show once per genuine unlock (debounced). */
     @Synchronized
     fun onUserPresent(ctx: Context) {
         val p = OverlayPrefs.prefs(ctx)
         val enabled = p.getBoolean(OverlayPrefs.KEY_ENABLED, false)
         val offSeen = p.getBoolean(OverlayPrefs.KEY_OFF_SEEN, false)
-        val shownCycle = p.getBoolean(OverlayPrefs.KEY_SHOWN_CYCLE, false)
+        var shownCycle = p.getBoolean(OverlayPrefs.KEY_SHOWN_CYCLE, false)
         val canDraw = Settings.canDrawOverlays(ctx)
         val bodyLen = (p.getString(OverlayPrefs.KEY_BODY, "") ?: "").length
         val now = SystemClock.elapsedRealtime()
         val sinceLast = now - p.getLong(OverlayPrefs.KEY_LAST_SHOW, 0L)
         Log.d(TAG, "onUserPresent: enabled=$enabled offSeen=$offSeen shownCycle=$shownCycle canDraw=$canDraw bodyLen=$bodyLen sinceLastMs=$sinceLast showing=${AyahOverlayService.isShowing}/${AyahOverlayUi.isFallbackShowing}")
         if (!enabled) return
-        if (!offSeen) return
+        // A previous cycle is only "consumed" for burst-dedup: once the
+        // debounce window has passed, this USER_PRESENT is a NEW unlock, so
+        // re-arm instead of blocking forever (covers missed SCREEN_OFF when
+        // the process was dead at screen-off).
+        if (shownCycle && sinceLast >= DEBOUNCE_MS) {
+            shownCycle = false
+        }
         if (shownCycle) return
         if (!canDraw) return
         if (AyahOverlayService.isShowing || AyahOverlayUi.isFallbackShowing) return

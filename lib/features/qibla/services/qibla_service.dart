@@ -2,6 +2,9 @@ import 'dart:math';
 
 import 'package:adhan/adhan.dart';
 
+/// Compass signal quality derived from the magnetometer field strength.
+enum QiblaSignal { good, fair, poor }
+
 /// Offline Qibla math. Bearing comes from the already-vetted `adhan` package
 /// ([Qibla.direction] — pure great-circle math, no network). Heading is a
 /// tilt-compensated compass derived from the accelerometer (gravity) +
@@ -68,6 +71,30 @@ class QiblaService {
   /// Signed turn to face the Qibla: negative = turn left, positive = right.
   static double turnTo(double bearingDeg, double headingDeg) {
     return ((bearingDeg - headingDeg + 540) % 360) - 180;
+  }
+
+  /// Tolerance (degrees) inside which the user counts as facing the Qibla.
+  static const alignToleranceDeg = 5.0;
+
+  /// Whether a signed [turnTo] value counts as facing the Qibla.
+  static bool isAligned(double turnDeg,
+      [double tolerance = alignToleranceDeg]) {
+    return turnDeg.abs() < tolerance;
+  }
+
+  /// Magnetic field strength in microteslas from a raw magnetometer vector.
+  static double fieldStrength(double mx, double my, double mz) {
+    return sqrt(mx * mx + my * my + mz * mz);
+  }
+
+  /// Compass signal quality from the field strength. Earth's field is
+  /// ~25–65 µT: inside that band the heading is trustworthy, around it
+  /// usable, outside it the phone is near metal/magnets and the needle
+  /// cannot be trusted.
+  static QiblaSignal signalQuality(double fieldUt) {
+    if (fieldUt >= 25 && fieldUt <= 65) return QiblaSignal.good;
+    if (fieldUt >= 15 && fieldUt <= 100) return QiblaSignal.fair;
+    return QiblaSignal.poor;
   }
 
   static double _rad(double d) => d * pi / 180;

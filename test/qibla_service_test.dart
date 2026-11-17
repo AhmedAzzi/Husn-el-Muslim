@@ -61,4 +61,49 @@ void main() {
       expect(d, lessThan(1360));
     });
   });
+
+  group('QiblaService.isAligned', () {
+    test('inside the 5° window counts as facing', () {
+      expect(QiblaService.isAligned(0), isTrue);
+      expect(QiblaService.isAligned(4.9), isTrue);
+      expect(QiblaService.isAligned(-4.9), isTrue);
+    });
+
+    test('outside the window does not count', () {
+      expect(QiblaService.isAligned(5.1), isFalse);
+      expect(QiblaService.isAligned(-30), isFalse);
+      expect(QiblaService.isAligned(179), isFalse);
+    });
+
+    test('custom tolerance is honored', () {
+      expect(QiblaService.isAligned(9, 10), isTrue);
+      expect(QiblaService.isAligned(11, 10), isFalse);
+    });
+  });
+
+  group('QiblaService signal quality (magnetometer field)', () {
+    test('earth-strength field (~25–65 µT) is good', () {
+      expect(QiblaService.signalQuality(25), QiblaSignal.good);
+      expect(QiblaService.signalQuality(45), QiblaSignal.good);
+      expect(QiblaService.signalQuality(65), QiblaSignal.good);
+    });
+
+    test('borderline field is fair', () {
+      expect(QiblaService.signalQuality(15), QiblaSignal.fair);
+      expect(QiblaService.signalQuality(24.9), QiblaSignal.fair);
+      expect(QiblaService.signalQuality(65.1), QiblaSignal.fair);
+      expect(QiblaService.signalQuality(100), QiblaSignal.fair);
+    });
+
+    test('dead or magnet-adjacent field is poor', () {
+      expect(QiblaService.signalQuality(0), QiblaSignal.poor);
+      expect(QiblaService.signalQuality(14.9), QiblaSignal.poor);
+      expect(QiblaService.signalQuality(250), QiblaSignal.poor);
+    });
+
+    test('fieldStrength is the vector magnitude', () {
+      expect(QiblaService.fieldStrength(3, 4, 0), closeTo(5, 1e-9));
+      expect(QiblaService.fieldStrength(0, 0, 0), 0);
+    });
+  });
 }

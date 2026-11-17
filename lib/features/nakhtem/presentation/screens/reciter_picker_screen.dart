@@ -3,33 +3,26 @@ import 'package:get/get.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/theme/husn_style.dart';
-import '../../../quran/presentation/widgets/mushaf_brightness.dart';
 import '../../data/models/reciter_model.dart';
 import '../controllers/nakhtem_settings_controller.dart';
 
-/// Selects the reciter used for ayah audio — a searchable bottom-sheet
-/// selector (no separate page).
+/// Selects the reciter used for khatma ayah audio — a searchable
+/// bottom-sheet selector (no separate page).
 ///
 /// The list comes from the alquran.cloud API via [NakhtemSettingsController];
 /// the bundled [ReciterCatalog.defaults] are shown while loading or offline.
 /// Names follow the app language, and the search field filters by either name.
-/// Tapping a reciter saves the selection into the [forKhatma] slot
-/// (khatma overlay audio) or the mushaf slot (reader audio) and closes
-/// the sheet. The two slots are fully independent.
-///
-/// [forceLight] follows the mushaf paper toggle when opened from the reader.
+/// Tapping a reciter saves the selection into the khatma slot and closes
+/// the sheet.
 Future<void> showReciterPickerSheet({
-  required bool forKhatma,
-  bool forceLight = false,
+  bool forKhatma = true,
 }) {
-  final isDark = !forceLight && Get.isDarkMode;
+  final isDark = Get.isDarkMode;
   final lang = khatmaLang();
   final l = L10n.of(lang);
 
   return Get.bottomSheet(
-    mushafOverlayTheme(
-      forceLight: forceLight,
-      child: Directionality(
+    Directionality(
       textDirection: TextDirection.rtl,
       child: Container(
         constraints: BoxConstraints(maxHeight: Get.height * 0.78),
@@ -42,16 +35,6 @@ Future<void> showReciterPickerSheet({
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 42,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
             const SizedBox(height: 12),
             Text(
               l.t('reciter'),
@@ -66,7 +49,6 @@ Future<void> showReciterPickerSheet({
             _ReciterSheetBody(forKhatma: forKhatma),
           ],
         ),
-      ),
       ),
     ),
     isScrollControlled: true,
@@ -134,8 +116,7 @@ class _ReciterSheetBodyState extends State<_ReciterSheetBody> {
           Flexible(
             child: Obx(() {
               final s = ctl.settings.value;
-              final currentId =
-                  widget.forKhatma ? s.khatmaReciterId : s.mushafReciterId;
+              final currentId = s.khatmaReciterId;
               final catalog =
                   ctl.reciters.where((r) => _matches(r, _query)).toList();
 
@@ -201,11 +182,7 @@ class _ReciterSheetBodyState extends State<_ReciterSheetBody> {
                                           )
                                         : null,
                                     onTap: () {
-                                      if (widget.forKhatma) {
-                                        ctl.setKhatmaReciter(r.id);
-                                      } else {
-                                        ctl.setMushafReciter(r.id);
-                                      }
+                                      ctl.setKhatmaReciter(r.id);
                                       Get.back();
                                     },
                                   ),

@@ -67,6 +67,29 @@ class HusnNumberDropdown extends StatelessWidget {
                 fontSize: 15,
                 color: isDark ? Colors.white : Colors.black87,
               ),
+              // Closed-state labels are width-capped + ellipsized: the
+              // button otherwise sizes itself to the WIDEST option
+              // (IndexedStack measures every item), so long humanized
+              // durations ("2 ساعات و 45 دقائق") would push the row
+              // off-screen on narrow phones. The popup menu below keeps
+              // the full untruncated labels.
+              selectedItemBuilder: (context) => [
+                for (final o in _effectiveOptions)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 150),
+                    child: Text(
+                      labelOf(o),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Amiri',
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: accentColor,
+                      ),
+                    ),
+                  ),
+              ],
               items: [
                 for (final o in _effectiveOptions)
                   DropdownMenuItem<int>(

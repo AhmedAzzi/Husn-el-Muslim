@@ -7,6 +7,8 @@ Flutter (3.41.x / Dart 3.11) Islamic app: adhkar, prayer times + native alarms, 
 ```sh
 flutter pub get
 flutter gen-l10n          # after any ARB edit; regenerates lib/l10n/*.dart
+dart tool/build_mushaf_overlay_texts.dart  # after any warsh quran_db.json change; rebuilds overlay_texts.json
+dart run tool/build_mushaf_db.dart  # after any warsh quran_db.json change; rebuilds quran.db (untracked 245MB artifact)
 flutter analyze
 flutter test
 flutter test test/<name>_test.dart   # single suite, e.g. test/plural_strings_test.dart

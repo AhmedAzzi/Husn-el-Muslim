@@ -3,13 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:small_husn_muslim/app.dart';
 import 'package:small_husn_muslim/l10n/app_localizations.dart';
 
+// The app UI is Arabic-only; forceRtl keeps the unconditional RTL wrapper.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('forceRtl keeps RTL even under the English locale',
-      (tester) async {
+  testWidgets('forceRtl keeps RTL under the Arabic locale', (tester) async {
     await tester.pumpWidget(MaterialApp(
-      locale: const Locale('en'),
+      locale: const Locale('ar'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       builder: forceRtl,
@@ -22,7 +22,7 @@ void main() {
 
   testWidgets('forceRtl preserves the child', (tester) async {
     await tester.pumpWidget(MaterialApp(
-      locale: const Locale('fr'),
+      locale: const Locale('ar'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       builder: forceRtl,

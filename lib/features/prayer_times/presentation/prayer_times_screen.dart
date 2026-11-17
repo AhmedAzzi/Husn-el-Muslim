@@ -105,49 +105,39 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
           // button between main sections.
           title: context.loc.navPrayerTimes,
           actions: [
-              IconButton(
-                icon: Icon(
-                  Icons.wb_twilight_rounded,
-                  color: _logic.fajrChallengeEnabled
-                      ? const Color(0xFFD64463)
-                      : theme.appBarTheme.foregroundColor,
-                ),
-                tooltip: context.loc.ptFajrChallengeTip,
-                onPressed: () => showFajrChallengeBottomSheet(context),
-              ),
-              IconButton(
-                icon: Icon(Icons.map_rounded,
-                    color: theme.appBarTheme.foregroundColor),
-                tooltip: context.loc.navMosqueMap,
-                // Mosque map is a main section: switch the shell instead of
-                // pushing a duplicate route.
-                onPressed: () => MainNavHelper.goToMosqueMap(),
-              ),
-              IconButton(
-                icon: Icon(Icons.my_location,
-                    color: theme.appBarTheme.foregroundColor),
-                onPressed: () async {
-                  _logic.isLoadingLocation = true;
-                  _logic.isLoadingPrayerTimes = true;
+            IconButton(
+              icon: Icon(Icons.map_rounded,
+                  color: theme.appBarTheme.foregroundColor),
+              tooltip: context.loc.navMosqueMap,
+              // Mosque map is a main section: switch the shell instead of
+              // pushing a duplicate route.
+              onPressed: () => MainNavHelper.goToMosqueMap(),
+            ),
+            IconButton(
+              icon: Icon(Icons.my_location,
+                  color: theme.appBarTheme.foregroundColor),
+              onPressed: () async {
+                _logic.isLoadingLocation = true;
+                _logic.isLoadingPrayerTimes = true;
 
-                  await _logic.ensureDataLoaded(force: true);
+                await _logic.ensureDataLoaded(force: true);
 
-                  if (context.mounted) {
-                    AppFeedback.snack(
-                      context,
-                      context.loc.ptLocationUpdated,
-                      type: AppFeedbackType.success,
-                    );
-                  }
-                  await _maybeSuggestNearestMosque();
-                },
-              ),
-              const SizedBox(width: 8),
-            ],
-          ),
-          drawer: const AppDrawer(),
-          body: _buildRootBody(),
+                if (context.mounted) {
+                  AppFeedback.snack(
+                    context,
+                    context.loc.ptLocationUpdated,
+                    type: AppFeedbackType.success,
+                  );
+                }
+                await _maybeSuggestNearestMosque();
+              },
+            ),
+            const SizedBox(width: 8),
+          ],
         ),
+        drawer: const AppDrawer(),
+        body: _buildRootBody(),
+      ),
     );
   }
 
@@ -191,9 +181,11 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       // Error State
       if (_logic.prayerTimes == null || _logic.prayerTimes!.isEmpty) {
         return Center(
-          child: Padding(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
             padding: EdgeInsets.all(screenWidth * 0.08),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
@@ -301,44 +293,50 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
           // SizedBox(height: screenHeight * 0.0001), // Reduced from 0.01
           // Fixed Countdown Timer
           _buildNewHeader(screenWidth, screenHeight),
-          // Source Tag + Fajr Challenge chip, in one row of equal small size
+          // Source Tag + Fajr Challenge chip, in one row of equal small size.
+          // Inset matches the prayer times card below (6% each side) so
+          // both edges align on every screen size. RTL order: mosque tag
+          // on the right, challenge chip on the left.
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.04),
+            padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.08),
             child: Row(
               children: [
                 // Prayer time source tag
                 Expanded(
-                  child: Center(
-                    child: Obx(() {
-                      final isMosque =
-                          _logic.prayerTimeSource == PrayerTimeSource.mosque;
-                      final mosque = _logic.selectedMosque;
-                      final tagText = isMosque
-                          ? (mosque != null
-                              ? mosque.name
-                              : context.loc.stMosqueBadge)
-                          : context.loc.stCalcBadge;
-                      final icon = isMosque
-                          ? Icons.mosque_rounded
-                          : Icons.calculate_outlined;
+                  flex: 2,
+                  child: Obx(() {
+                    final isMosque =
+                        _logic.prayerTimeSource == PrayerTimeSource.mosque;
+                    final mosque = _logic.selectedMosque;
+                    final tagText = isMosque
+                        ? (mosque != null
+                            ? mosque.name
+                            : context.loc.stMosqueBadge)
+                        : context.loc.stCalcBadge;
+                    final icon = isMosque
+                        ? Icons.mosque_rounded
+                        : Icons.calculate_outlined;
 
-                      return Material(
-                        color: Colors.white.withValues(alpha: 0.12),
+                    return Material(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(30),
+                      child: InkWell(
                         borderRadius: BorderRadius.circular(30),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(30),
-                          onTap: _showSourceSheet,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 5),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(icon,
-                                    size: 13, color: const Color(0xFFD64463)),
-                                const SizedBox(width: 4),
-                                Text(
+                        onTap: _showSourceSheet,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 5),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(icon,
+                                  size: 13, color: const Color(0xFFD64463)),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
                                   tagText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontFamily: 'Amiri',
                                     fontSize: 12.5,
@@ -346,38 +344,40 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                const SizedBox(width: 4),
-                                const Icon(Icons.swap_vert_rounded,
-                                    size: 13, color: Colors.white70),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(Icons.swap_vert_rounded,
+                                  size: 13, color: Colors.white70),
+                            ],
                           ),
                         ),
-                      );
-                    }),
-                  ),
+                      ),
+                    );
+                  }),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 // Fajr challenge chip, same small size
                 Expanded(
-                  child: Center(
-                    child: Material(
-                      color: Colors.white.withValues(alpha: 0.12),
+                  child: Material(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(30),
+                    child: InkWell(
                       borderRadius: BorderRadius.circular(30),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(30),
-                        onTap: () => showFajrChallengeBottomSheet(context),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 5),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.wb_twilight_rounded,
-                                  size: 13, color: Color(0xFFD64463)),
-                              const SizedBox(width: 4),
-                              Text(
+                      onTap: () => showFajrChallengeBottomSheet(context),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 5),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.wb_twilight_rounded,
+                                size: 13, color: Color(0xFFD64463)),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
                                 context.loc.ptFajrChallenge,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontFamily: 'Amiri',
                                   fontSize: 12.5,
@@ -385,18 +385,18 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              const SizedBox(width: 4),
-                              Icon(
-                                _logic.fajrChallengeEnabled
-                                    ? Icons.circle
-                                    : Icons.circle_outlined,
-                                size: 10,
-                                color: _logic.fajrChallengeEnabled
-                                    ? const Color(0xFFFFD700)
-                                    : Colors.white70,
-                              ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              _logic.fajrChallengeEnabled
+                                  ? Icons.circle
+                                  : Icons.circle_outlined,
+                              size: 10,
+                              color: _logic.fajrChallengeEnabled
+                                  ? const Color(0xFFFFD700)
+                                  : Colors.white70,
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -506,7 +506,8 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     // current position. Distant days re-resolve on revisit with identical
     // content; normal swiping never leaves the window.
     if (_pageFutures.length > 121) {
-      _pageFutures.removeWhere((k, _) => (k - _currentSwipeDiff.value).abs() > 60);
+      _pageFutures
+          .removeWhere((k, _) => (k - _currentSwipeDiff.value).abs() > 60);
     }
     return future;
   }
@@ -518,6 +519,10 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      // Single handle only: the sheet content below draws its own pill.
+      // Without this the app theme adds a second handle above it.
+      showDragHandle: false,
+      clipBehavior: Clip.antiAlias,
       builder: (sheetContext) => _buildSourceSheet(sheetContext),
     );
     _logic.searchNearbyMosques();
@@ -577,8 +582,8 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                     icon: Icons.calculate_outlined,
                     title: loc.stCalcBadge,
                     subtitle: loc.ptCalcSub,
-                    active: _logic.prayerTimeSource ==
-                        PrayerTimeSource.calculated,
+                    active:
+                        _logic.prayerTimeSource == PrayerTimeSource.calculated,
                     onTap: () {
                       _logic.setPrayerTimeSource(PrayerTimeSource.calculated);
                       Navigator.of(sheetContext).pop();
@@ -591,128 +596,124 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                     subtitle: _logic.selectedMosque != null
                         ? _logic.selectedMosque!.name
                         : loc.stNoMosque,
-                    active:
-                        _logic.prayerTimeSource == PrayerTimeSource.mosque,
+                    active: _logic.prayerTimeSource == PrayerTimeSource.mosque,
                     onTap: () {
                       if (_logic.selectedMosque != null) {
                         _logic.setPrayerTimeSource(PrayerTimeSource.mosque);
                         Navigator.of(sheetContext).pop();
-                        } else {
-                          // no selected mosque, user should pick from list below
-                        }
-                      },
-                    ),
-                  ],
-                )),
-            const SizedBox(height: 16),
-            // Nearby mosques header
-            Obx(() => Text(
-                  _logic.nearbyMosqueCountry.isEmpty
-                      ? loc.ptNearbyMosques
-                      : loc.ptAllMosques(_logic.nearbyMosqueCountry,
-                          _logic.nearbyMosques.length),
-                  style: TextStyle(
-                    fontFamily: 'Amiri',
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF3A2B2E),
+                      } else {
+                        // no selected mosque, user should pick from list below
+                      }
+                    },
                   ),
-                )),
-            const SizedBox(height: 8),
-            Expanded(
-              child: Obx(() {
-                if (_logic.isSearchingMosques) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: Color(0xFFD64463)),
-                  );
-                }
-                if (_logic.nearbyMosques.isEmpty) {
-                  return Center(
-                    child: Text(
-                      loc.ptNoResults,
+                ],
+              )),
+          const SizedBox(height: 16),
+          // Nearby mosques header
+          Obx(() => Text(
+                _logic.nearbyMosqueCountry.isEmpty
+                    ? loc.ptNearbyMosques
+                    : loc.ptAllMosques(_logic.nearbyMosqueCountry,
+                        _logic.nearbyMosques.length),
+                style: TextStyle(
+                  fontFamily: 'Amiri',
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : const Color(0xFF3A2B2E),
+                ),
+              )),
+          const SizedBox(height: 8),
+          Expanded(
+            child: Obx(() {
+              if (_logic.isSearchingMosques) {
+                return const Center(
+                  child: CircularProgressIndicator(color: Color(0xFFD64463)),
+                );
+              }
+              if (_logic.nearbyMosques.isEmpty) {
+                return Center(
+                  child: Text(
+                    loc.ptNoResults,
+                    style: TextStyle(
+                      fontFamily: 'Amiri',
+                      fontSize: 14,
+                      color: isDark ? Colors.white54 : Colors.grey.shade600,
+                    ),
+                  ),
+                );
+              }
+              return ListView.separated(
+                shrinkWrap: true,
+                itemCount: _logic.nearbyMosques.length,
+                separatorBuilder: (_, __) => const Divider(height: 1),
+                itemBuilder: (ctx, i) {
+                  final m = _logic.nearbyMosques[i];
+                  final isActive = _logic.selectedMosque?.slug == m.slug &&
+                      _logic.prayerTimeSource == PrayerTimeSource.mosque;
+                  final distText = _formatDistance(m.proximityMeters);
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor:
+                          isActive ? const Color(0xFFD64463) : null,
+                      child: Icon(
+                        Icons.mosque_rounded,
+                        color:
+                            isActive ? Colors.white : const Color(0xFFD64463),
+                        size: 22,
+                      ),
+                    ),
+                    title: Text(
+                      m.name,
                       style: TextStyle(
                         fontFamily: 'Amiri',
-                        fontSize: 14,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : const Color(0xFF3A2B2E),
+                      ),
+                    ),
+                    subtitle: Text(
+                      m.city.isNotEmpty // city used to display country: mosque has city when present
+                          ? (m.address?.isNotEmpty ?? false)
+                              ? '${m.city} • ${m.address}'
+                              : m.city
+                          : m.address ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Amiri',
+                        fontSize: 12,
                         color: isDark ? Colors.white54 : Colors.grey.shade600,
                       ),
                     ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          distText,
+                          style: TextStyle(
+                            fontFamily: 'Amiri',
+                            fontSize: 12,
+                            color:
+                                isDark ? Colors.white54 : Colors.grey.shade600,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          isActive
+                              ? Icons.check_circle_rounded
+                              : Icons.chevron_left_rounded,
+                          color:
+                              isActive ? const Color(0xFFD64463) : Colors.grey,
+                        ),
+                      ],
+                    ),
+                    onTap: () => _selectMosqueFromSheet(m, sheetContext),
                   );
-                }
-                return ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: _logic.nearbyMosques.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
-                  itemBuilder: (ctx, i) {
-                    final m = _logic.nearbyMosques[i];
-                    final isActive = _logic.selectedMosque?.slug == m.slug &&
-                        _logic.prayerTimeSource == PrayerTimeSource.mosque;
-                    final distText = _formatDistance(m.proximityMeters);
-                    return ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor:
-                            isActive ? const Color(0xFFD64463) : null,
-                        child: Icon(
-                          Icons.mosque_rounded,
-                          color:
-                              isActive ? Colors.white : const Color(0xFFD64463),
-                          size: 22,
-                        ),
-                      ),
-                      title: Text(
-                        m.name,
-                        style: TextStyle(
-                          fontFamily: 'Amiri',
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color:
-                              isDark ? Colors.white : const Color(0xFF3A2B2E),
-                        ),
-                      ),
-                      subtitle: Text(
-                        m.city.isNotEmpty // city used to display country: mosque has city when present
-                            ? (m.address?.isNotEmpty ?? false)
-                                ? '${m.city} • ${m.address}'
-                                : m.city
-                            : m.address ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Amiri',
-                          fontSize: 12,
-                          color: isDark ? Colors.white54 : Colors.grey.shade600,
-                        ),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            distText,
-                            style: TextStyle(
-                              fontFamily: 'Amiri',
-                              fontSize: 12,
-                              color: isDark
-                                  ? Colors.white54
-                                  : Colors.grey.shade600,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Icon(
-                            isActive
-                                ? Icons.check_circle_rounded
-                                : Icons.chevron_left_rounded,
-                            color: isActive
-                                ? const Color(0xFFD64463)
-                                : Colors.grey,
-                          ),
-                        ],
-                      ),
-                      onTap: () => _selectMosqueFromSheet(m, sheetContext),
-                    );
-                  },
-                );
-              }),
-            ),
-          ],
+                },
+              );
+            }),
+          ),
+        ],
       ),
     );
   }
@@ -896,8 +897,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                       ),
                     ),
                     TextSpan(
-                      text: context.loc
-                          .ptCorresponding(summary.gregorianDate),
+                      text: context.loc.ptCorresponding(summary.gregorianDate),
                       style: TextStyle(
                         fontSize: screenWidth * 0.035,
                         color: isDark
@@ -1265,13 +1265,18 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
           ),
 
           SizedBox(width: screenWidth * 0.03),
-          // Name
-          Text(
-            arabicName,
-            style: TextStyle(
-              fontSize: screenWidth * 0.045,
-              fontWeight: FontWeight.w600,
-              color: isNext ? nextTextColor : textColor,
+          // Name (flexed + ellipsized so long names can never push the
+          // times out of the row on narrow screens).
+          Expanded(
+            child: Text(
+              arabicName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: screenWidth * 0.045,
+                fontWeight: FontWeight.w600,
+                color: isNext ? nextTextColor : textColor,
+              ),
             ),
           ),
 

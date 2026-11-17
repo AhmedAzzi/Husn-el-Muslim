@@ -1,7 +1,7 @@
-/// Canonical metadata about the Quran dataset bundled with this app.
+/// Canonical metadata about the Quran dataset used by the khatma engine.
 ///
-/// This module encodes the *counting convention* used by the bundled mushaf
-/// (Kemenag / Madani Hafs, total 6236 ayahs across 114 surahs). It exists to:
+/// This module encodes the *counting convention* of the Hafs / Madani
+/// dataset (total 6236 ayahs across 114 surahs). It exists to:
 ///   * build a stable **global ayah index** (0..6235 or 1..6236) that the
 ///     khatma/reading engine uses as the single source of truth for position,
 ///   * map any (surah, ayah) to a global index and back,
@@ -10,16 +10,15 @@
 ///   * keep *narration/edition* a first-class configuration value.
 ///
 /// IMPORTANT — Quran data integrity:
-///   * The ayah counts below MUST match `assets/data/kemenag/list.json`
-///     (HAFS / Kufan convention). They are validated by `QuranIntegrityTest`.
+///   * The ayah counts below follow the HAFS / Kufan convention (6236 total).
 ///   * We never generate, normalize, or auto-correct the Arabic text.
-///   * Only Hafs data is bundled today; Warsh is modelled as an edition but
+///   * Only Hafs is supported today; Warsh is modelled as an edition but
 ///     requires its own licensed data package (never fabricated).
 library;
 
 /// Counting convention identifiers.
 enum QuranCounting {
-  /// Hafs / Kufan counting — the bundled dataset (6236 ayahs).
+  /// Hafs / Kufan counting — the khatma dataset (6236 ayahs).
   hafs,
   /// Warsh / Madani (based on the verse numbering common in North/West Africa).
   warsh,
@@ -75,8 +74,8 @@ class QuranEdition {
   }
 }
 
-/// The canonical per-surah metadata in Mushaf (Hafs) order.
-/// [totalAyahs] values match `assets/data/kemenag/list.json` `count_ayat`.
+/// The canonical per-surah metadata in Hafs order.
+/// [totalAyahs] values follow the HAFS / Kufan convention (6236 total).
 ///
 /// sourceCount = index of the ayah where the surah's *sajdah* (prostration)
 /// markers begin the next line — not used here; kept minimal.
@@ -95,8 +94,7 @@ class SurahMeta {
 }
 
 /// The 114 surahs in canonical order with their Hafs ayah counts and names.
-/// Names mirror `list.json` (`surat_name` and the Arabic name). The counts are
-/// authoritative for the global index.
+/// The counts are authoritative for the global index.
 const List<SurahMeta> kSurahs = [
   SurahMeta(number: 1, ayahCount: 7, name: 'Al-Fatihah', nameAr: 'الفَاتِحَة'),
   SurahMeta(number: 2, ayahCount: 286, name: 'Al-Baqarah', nameAr: 'البَقَرَة'),
@@ -347,7 +345,7 @@ class AyahRef {
   int get hashCode => Object.hash(surah, ayah, edition);
 }
 
-/// Pure, dependency-free index over the bundled Hafs dataset.
+/// Pure, dependency-free index over the Hafs dataset.
 /// Maps between global ayah index (1..kTotalAyahs) and (surah, ayah).
 class QuranIndex {
   QuranIndex._(this._start, this._surahs);

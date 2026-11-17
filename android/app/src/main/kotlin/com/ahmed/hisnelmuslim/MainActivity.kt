@@ -101,6 +101,16 @@ class MainActivity : FlutterActivity() {
                 // Flutter is ready, so killing the app from this point on
                 // resumes the challenge instead of bypassing it.
                 setChallengeActive(true)
+            } else if (triggeredPrayer.startsWith("PrePrayer:")) {
+                // User tapped the pre-prayer alarm: tap means "heard it",
+                // so silence the loop and dismiss its notification. The
+                // prayer_times screen still opens via screen_to_open below.
+                AlarmSound.stop()
+                try {
+                    (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                        .cancel(9995) // PREPRAYER_NOTIFICATION_ID
+                } catch (_: Exception) {
+                }
             }
             // Remember the trigger so it survives a cold start (Flutter may not
             // be ready to receive the method call yet).
@@ -227,6 +237,15 @@ class MainActivity : FlutterActivity() {
                     AlarmSound.stop()
                     result.success(true)
                 }
+                "stopAlarmSound" -> {
+                    AlarmSound.stop()
+                    try {
+                        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                            .cancel(9995) // PREPRAYER_NOTIFICATION_ID
+                    } catch (_: Exception) {
+                    }
+                    result.success(true)
+                }
                 "showPrayerNotification" -> {
                     val hijriDate = call.argument<String>("hijri_date") ?: ""
                     val prayerInfo = call.argument<String>("prayer_info") ?: ""
@@ -280,6 +299,12 @@ class MainActivity : FlutterActivity() {
                     }
                     if (targetTimestamp > 0 && nextPrayerName.isNotEmpty()) {
                         AlarmScheduler.schedulePrayer(this, nextPrayerName, targetTimestamp)
+                    }
+                    // Transition tick for widgets + notification while the app
+                    // is dead. Independent of the ayat toggle; the receiver
+                    // advances from cached day data. Re-armed on every sync.
+                    if (targetTimestamp > 0) {
+                        AlarmScheduler.scheduleWidgetRefresh(this, targetTimestamp)
                     }
 
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -1091,8 +1116,15 @@ class StopAdhanReceiver : BroadcastReceiver() {
         // Call Flutter method to stop audio
         MainActivity.methodChannel?.invokeMethod("stopAdhan", null)
 
-        // Dismiss the notification
+        // Dismiss the notification (alarm + pre-prayer alarm + wake-ups).
         val notificationManager = context?.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.cancel(9999) // ALARM_NOTIFICATION_ID
+        try {
+            notificationManager.cancel(9995) // PREPRAYER_NOTIFICATION_ID
+            notificationManager.cancel(9998) // SUHOOR_NOTIFICATION_ID
+            notificationManager.cancel(9997) // PREFAJR_NOTIFICATION_ID
+            notificationManager.cancel(9993) // TAHAJJUD_NOTIFICATION_ID
+        } catch (_: Exception) {
+        }
     }
 }

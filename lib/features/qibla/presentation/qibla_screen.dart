@@ -1,13 +1,16 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:small_husn_muslim/core/widgets/husn_feedback_widgets.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:sensors_plus/sensors_plus.dart';
+import 'package:vibration/vibration.dart';
+import 'package:small_husn_muslim/core/utils/share_helper.dart';
+import 'package:small_husn_muslim/core/utils/url_utils.dart';
 import 'package:small_husn_muslim/core/widgets/app_drawer.dart';
 import 'package:small_husn_muslim/core/widgets/husn_app_bar.dart';
 import 'package:small_husn_muslim/features/prayer_times/controllers/prayer_times_logic.dart';
+import 'package:small_husn_muslim/features/qibla/presentation/qibla_dial.dart';
 import 'package:small_husn_muslim/features/qibla/services/qibla_service.dart';
 import 'package:small_husn_muslim/l10n/app_localizations.dart';
 
@@ -18,7 +21,7 @@ import 'package:small_husn_muslim/l10n/app_localizations.dart';
 /// - location denied/unavailable → guidance + retry (falls back to the cached
 ///   prayer coordinates when they exist)
 /// - sensors missing/silent for 5s → "compass unavailable" message
-/// - magnetic interference → calibration hint (figure-8 motion)
+/// - magnetic interference → signal meter + calibration hint (figure-8 motion)
 class QiblaScreen extends StatefulWidget {
   const QiblaScreen({super.key});
 
@@ -30,6 +33,11 @@ class _QiblaScreenState extends State<QiblaScreen> {
   double? _bearing;
   double? _distanceKm;
   double? _heading;
+  double? _lat;
+  double? _lon;
+  bool _fromGps = false;
+  double? _fieldUt;
+  bool _wasAligned = false;
   String? _error;
   bool _locating = true;
   bool _sensorsDead = false;
@@ -59,6 +67,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
   Future<void> _init() async {
     double? lat;
     double? lon;
+    var fromGps = false;
     try {
       final perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) {
@@ -73,6 +82,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
         ).timeout(const Duration(seconds: 10));
         lat = pos.latitude;
         lon = pos.longitude;
+        fromGps = true;
       }
     } on TimeoutException {
       // Fall through to cached coordinates.
@@ -93,6 +103,9 @@ class _QiblaScreenState extends State<QiblaScreen> {
     setState(() {
       _bearing = QiblaService.bearing(lat!, lon!);
       _distanceKm = QiblaService.distanceKm(lat, lon);
+      _lat = lat;
+      _lon = lon;
+      _fromGps = fromGps;
       _locating = false;
     });
     _listenSensors();
@@ -126,12 +139,29 @@ class _QiblaScreenState extends State<QiblaScreen> {
     if (h == null) return;
     _heading =
         _heading == null ? h : QiblaService.smoothHeading(_heading!, h, 0.15);
+    _fieldUt = QiblaService.fieldStrength(_mx, _my, _mz);
     _sensorsDead = false;
+    // Edge-triggered alignment buzz (vibrates once when the Qibla swings
+    // into the tolerance window, not on every sensor event).
+    if (_bearing != null) {
+      final aligned =
+          QiblaService.isAligned(QiblaService.turnTo(_bearing!, _heading!));
+      if (aligned && !_wasAligned) _buzzAligned();
+      _wasAligned = aligned;
+    }
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     if (nowMs - _lastUiUpdateMs < _minFrameIntervalMs) return;
     _lastUiUpdateMs = nowMs;
     setState(() {});
     _sensorTimeout?.cancel();
+  }
+
+  Future<void> _buzzAligned() async {
+    try {
+      if (await Vibration.hasVibrator() == true) {
+        Vibration.vibrate(duration: 50);
+      }
+    } catch (_) {}
   }
 
   void _sensorFailed() {
@@ -146,12 +176,19 @@ class _QiblaScreenState extends State<QiblaScreen> {
     super.dispose();
   }
 
+  double? get _turn => (_bearing != null && _heading != null)
+      ? QiblaService.turnTo(_bearing!, _heading!)
+      : null;
+
+  bool get _aligned => _turn != null && QiblaService.isAligned(_turn!);
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    return Scaffold(
+    return SafeArea(
+      child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         // Main section inside MainShell: drawer is the primary navigation
         // between sections — no Back button here.
@@ -162,38 +199,87 @@ class _QiblaScreenState extends State<QiblaScreen> {
             : _error != null
                 ? _message(_error!, Icons.location_off_rounded, isDark)
                 : _sensorsDead && _heading == null
-                    ? _message(
-                        loc.qiblaNoSensor,
-                        Icons.compass_calibration_rounded,
-                        isDark,
+                    ? _message(loc.qiblaNoSensor,
+                        Icons.compass_calibration_rounded, isDark,
                         extra: _bearingInfo(isDark, loc))
                     : SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(20),
                         child: Column(
                           children: [
-                            _compass(isDark, loc),
-                            const SizedBox(height: 24),
+                            QiblaDial(
+                              headingDeg: _heading,
+                              bearingDeg: _bearing,
+                              turnDeg: _turn,
+                              aligned: _aligned,
+                              northLabel: loc.qiblaNorth,
+                              isDark: isDark,
+                            ),
+                            const SizedBox(height: 16),
+                            _statusBanner(isDark, loc),
+                            const SizedBox(height: 12),
                             _bearingInfo(isDark, loc),
+                            const SizedBox(height: 12),
+                            if (_fieldUt != null) ...[
+                              _signalCard(isDark, loc),
+                              const SizedBox(height: 12),
+                            ],
+                            _locationCard(isDark, loc),
                             const SizedBox(height: 16),
                             Text(
                               loc.qiblaCalibrate,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                   fontFamily: 'Amiri',
-                                  color: isDark
-                                      ? Colors.white54
-                                      : Colors.black54),
+                                  color:
+                                      isDark ? Colors.white54 : Colors.black54),
                             ),
                           ],
                         ),
                       ),
-      );
+      ),
+    );
+  }
+
+  /// Green "facing" banner when aligned, otherwise the turn instruction.
+  Widget _statusBanner(bool isDark, AppLocalizations loc) {
+    final turn = _turn;
+    final aligned = _aligned;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: aligned
+            ? const Color(0xFF22C55E).withValues(alpha: 0.15)
+            : (isDark ? const Color(0xFF1A1A24) : Colors.white),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: aligned
+              ? const Color(0xFF22C55E)
+              : const Color(0xFFC2A36B).withValues(alpha: 0.5),
+          width: 1.5,
+        ),
+      ),
+      child: Text(
+        turn == null
+            ? '…'
+            : (aligned
+                ? loc.qiblaFacing
+                : loc.qiblaTurn(turn.abs().toStringAsFixed(0),
+                    turn > 0 ? loc.qiblaRight : loc.qiblaLeft)),
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontFamily: 'Amiri',
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: aligned
+              ? const Color(0xFF16A34A)
+              : const Color(0xFFD64463),
+        ),
+      ),
+    );
   }
 
   Widget _bearingInfo(bool isDark, AppLocalizations loc) {
-    final turn = (_bearing != null && _heading != null)
-        ? QiblaService.turnTo(_bearing!, _heading!)
-        : null;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -211,56 +297,129 @@ class _QiblaScreenState extends State<QiblaScreen> {
           if (_distanceKm != null)
             Text(loc.qiblaDistance(_distanceKm!.toStringAsFixed(0)),
                 style: const TextStyle(fontFamily: 'Amiri', fontSize: 16)),
-          if (turn != null)
-            Text(
-                turn.abs() < 3
-                    ? loc.qiblaFacing
-                    : loc.qiblaTurn(turn.abs().toStringAsFixed(0),
-                        turn > 0 ? loc.qiblaRight : loc.qiblaLeft),
-                style: const TextStyle(
-                    fontFamily: 'Amiri',
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFFD64463))),
         ],
       ),
     );
   }
 
-  Widget _compass(bool isDark, AppLocalizations loc) {
-    final rotation = (_bearing != null && _heading != null)
-        ? (_bearing! - _heading!) * pi / 180
-        : 0.0;
+  /// Compass signal meter from the magnetometer field strength.
+  Widget _signalCard(bool isDark, AppLocalizations loc) {
+    final signal = QiblaService.signalQuality(_fieldUt!);
+    final (dot, text) = switch (signal) {
+      QiblaSignal.good => (const Color(0xFF22C55E), loc.qiblaSignalGood),
+      QiblaSignal.fair => (const Color(0xFFF59E0B), loc.qiblaSignalFair),
+      QiblaSignal.poor => (const Color(0xFFEF4444), loc.qiblaSignalPoor),
+    };
     return Container(
-      width: 260,
-      height: 260,
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
         color: isDark ? const Color(0xFF1A1A24) : Colors.white,
-        border: Border.all(color: const Color(0xFFC2A36B), width: 3),
+        borderRadius: BorderRadius.circular(16),
       ),
-      child: Stack(
-        alignment: Alignment.center,
+      child: Row(
         children: [
-          Text(loc.qiblaNorth,
-              style: const TextStyle(
-                  fontFamily: 'Amiri',
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold)),          Transform.rotate(
-            angle: rotation,
-            child: const Icon(Icons.navigation_rounded,
-                size: 120, color: Color(0xFFD64463)),
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: dot),
           ),
-          Positioned(
-            bottom: 18,
+          const SizedBox(width: 10),
+          Expanded(
             child: Text(
-                _heading == null
-                    ? '…'
-                    : '${_heading!.toStringAsFixed(0)}°',
-                style: TextStyle(
-                    fontFamily: 'Amiri',
-                    fontSize: 16,
-                    color: isDark ? Colors.white70 : Colors.black54)),
+              text,
+              style: const TextStyle(fontFamily: 'Amiri', fontSize: 15),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Fix source + coordinates with copy / share / open-in-map actions.
+  Widget _locationCard(bool isDark, AppLocalizations loc) {
+    final coords = _lat == null || _lon == null
+        ? '…'
+        : '${_lat!.toStringAsFixed(4)}, ${_lon!.toStringAsFixed(4)}';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1A1A24) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                _fromGps
+                    ? Icons.gps_fixed_rounded
+                    : Icons.location_on_outlined,
+                size: 20,
+                color: const Color(0xFFC2A36B),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _fromGps ? loc.qiblaSourceGps : loc.qiblaSourceSaved,
+                  style: const TextStyle(
+                      fontFamily: 'Amiri',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            coords,
+            textDirection: TextDirection.ltr,
+            style: TextStyle(
+              fontFamily: 'Amiri',
+              fontSize: 15,
+              color: isDark ? Colors.white70 : Colors.black54,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.copy_outlined),
+                tooltip: loc.ctCopy,
+                onPressed: _lat == null
+                    ? null
+                    : () => ShareHelper.copyToClipboard(
+                          context,
+                          coords,
+                          message: loc.ctCopied,
+                        ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.share_outlined),
+                tooltip: loc.ctShare,
+                onPressed: _lat == null || _bearing == null
+                    ? null
+                    : () => ShareHelper.shareText(
+                          '${loc.qiblaBearing(_bearing!.toStringAsFixed(1))} • '
+                          '${loc.qiblaDistance(_distanceKm!.toStringAsFixed(0))} • '
+                          '$coords',
+                        ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.map_outlined),
+                tooltip: loc.qiblaOpenMap,
+                onPressed: _lat == null
+                    ? null
+                    : () => openURL(
+                          'https://www.google.com/maps/dir/?api=1'
+                          '&origin=${_lat!.toStringAsFixed(6)},${_lon!.toStringAsFixed(6)}'
+                          '&destination=21.422487,39.826206',
+                        ),
+              ),
+            ],
           ),
         ],
       ),
@@ -298,4 +457,3 @@ class _QiblaScreenState extends State<QiblaScreen> {
     );
   }
 }
-

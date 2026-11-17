@@ -218,8 +218,20 @@ class PrayerTimesLogic extends GetxController {
   int tahajjudHour = 3;
   int tahajjudMinute = 30;
 
-  // Heavy-sleeper chain: re-fire the Fajr challenge +N minutes after Fajr.
-  // Two independent slots so users can enable +5 only, +10 only, or both.
+  // Heavy-sleeper snooze: re-fire the Fajr challenge every X minutes
+  // after Fajr until the challenge is solved (native ping-pong between
+  // the two extra slots; Dart disarms on solve). Opt-in: OFF by default.
+  bool fajrSnoozeEnabled = false;
+  int fajrSnoozeMinutes = 10;
+  // Runtime chain state: true while a snooze chain is live for the Fajr
+  // in [fajrSnoozeArmedFor] (yyyy-M-d). Survives reboot so the native
+  // unlock path can resume the chain.
+  bool fajrSnoozeArmed = false;
+  String fajrSnoozeArmedFor = '';
+
+  // Legacy fixed re-ring slots (extra1 @ +N, extra2 @ +M), replaced by the
+  // snooze above. Keys are still read once for migration; nothing writes
+  // them anymore. Do not remove (migration safety).
   bool fajrExtra1Enabled = true;
   int fajrExtra1Minutes = 5;
   bool fajrExtra2Enabled = true;
@@ -238,6 +250,11 @@ class PrayerTimesLogic extends GetxController {
   final Map<String, bool> prePrayerPerPrayer = {
     for (final p in prePostPrayers) p: true,
   };
+  // Pre-prayer alert style: 'quiet' (default, silent notification) or
+  // 'alarm' (real sound alarm via setAlarmClock + AlarmSound). New opt-in,
+  // defaults OFF (quiet) so existing users see no behavior change.
+  String prePrayerMode = 'quiet';
+  bool get prePrayerUseAlarm => prePrayerMode == 'alarm';
   bool postPrayerEnabled = true;
   int postPrayerOffsetMinutes = 15;
   final Map<String, bool> postPrayerPerPrayer = {
@@ -454,6 +471,15 @@ class PrayerTimesLogic extends GetxController {
               Get.to(() => const TodoScreen());
             }
           }
+        } else if (screenName == 'adhkar_after_prayer') {
+          // Post-prayer alarm tap -> open أذكار بعد الصلاة.
+          NotificationService()
+              .handleAdhkarNotification(
+                  NotificationIds.afterPrayerAdhkarPayload);
+        } else if (screenName == 'adhkar_sleep') {
+          // Bedtime alarm tap -> open أذكار النوم.
+          NotificationService().handleAdhkarNotification(
+              NotificationIds.sleepAdhkarPayload);
         }
       },
       onStopAdhan: () {
@@ -472,6 +498,12 @@ class PrayerTimesLogic extends GetxController {
             Get.to(() => const PrayerTimesScreen());
           }
         }
+      } else if (pendingScreen == 'adhkar_after_prayer') {
+        NotificationService().handleAdhkarNotification(
+            NotificationIds.afterPrayerAdhkarPayload);
+      } else if (pendingScreen == 'adhkar_sleep') {
+        NotificationService().handleAdhkarNotification(
+            NotificationIds.sleepAdhkarPayload);
       }
     }
 
@@ -1249,12 +1281,39 @@ class PrayerTimesLogic extends GetxController {
     fajrExtra1Minutes = prefs.getInt('fajrExtra1Minutes') ?? 5;
     fajrExtra2Enabled = prefs.getBool('fajrExtra2Enabled') ?? true;
     fajrExtra2Minutes = prefs.getInt('fajrExtra2Minutes') ?? 10;
+    // Snooze replaces the fixed extra slots. First run after the upgrade
+    // migrates once from them (enabled if either slot was on, keeping the
+    // first slot's interval); fresh installs default to OFF (opt-in).
+    // Afterwards the snooze keys are authoritative.
+    if (!prefs.containsKey('fajrSnoozeEnabled')) {
+      final hasLegacy = prefs.containsKey('fajrExtra1Enabled') ||
+          prefs.containsKey('fajrExtra2Enabled');
+      if (hasLegacy) {
+        fajrSnoozeEnabled = fajrExtra1Enabled || fajrExtra2Enabled;
+        fajrSnoozeMinutes =
+            (fajrExtra1Enabled ? fajrExtra1Minutes : fajrExtra2Minutes)
+                .clamp(1, 60);
+      } else {
+        fajrSnoozeEnabled = false;
+        fajrSnoozeMinutes = 10;
+      }
+      await prefs.setBool('fajrSnoozeEnabled', fajrSnoozeEnabled);
+      await prefs.setInt('fajrSnoozeMinutes', fajrSnoozeMinutes);
+    } else {
+      fajrSnoozeEnabled = prefs.getBool('fajrSnoozeEnabled') ?? true;
+      fajrSnoozeMinutes =
+          (prefs.getInt('fajrSnoozeMinutes') ?? 10).clamp(1, 60);
+    }
+    fajrSnoozeArmed = prefs.getBool('fajrSnoozeArmed') ?? false;
+    fajrSnoozeArmedFor = prefs.getString('fajrSnoozeArmedFor') ?? '';
 
     prePrayerEnabled = prefs.getBool('prePrayerEnabled') ?? true;
     prePrayerOffsetMinutes = prefs.getInt('prePrayerOffsetMinutes') ?? 10;
     for (final p in prePostPrayers) {
       prePrayerPerPrayer[p] = prefs.getBool('prePrayer_$p') ?? true;
     }
+    final rawMode = prefs.getString('prePrayerMode') ?? 'quiet';
+    prePrayerMode = rawMode == 'alarm' ? 'alarm' : 'quiet';
     postPrayerEnabled = prefs.getBool('postPrayerEnabled') ?? true;
     postPrayerOffsetMinutes = prefs.getInt('postPrayerOffsetMinutes') ?? 15;
     for (final p in prePostPrayers) {
@@ -1268,11 +1327,20 @@ class PrayerTimesLogic extends GetxController {
     alarmLoop = prefs.getBool('alarmLoop') ?? true;
     gentleWakeSeconds = prefs.getInt('gentleWakeSeconds') ?? 0;
 
+    // Migrate legacy sleepAdhkarEnabled to bedtimeAlarmEnabled on first load
+    // after this upgrade. Existing users who had sleep adhkar ON keep the
+    // reminder active at their bedtime; new installs default to the bedtime
+    // toggle only.
+    final legacySleep = prefs.getBool('sleepAdhkarEnabled') ?? true;
+    if (legacySleep && !prefs.containsKey('sleepAdhkarMigrated')) {
+      await prefs.setBool('bedtimeAlarmEnabled', true);
+      await prefs.setBool('sleepAdhkarMigrated', true);
+    }
+    sleepAdhkarEnabled = legacySleep; // kept for test compatibility
+    fridayKahfEnabled = prefs.getBool('fridayKahfEnabled') ?? true;
+    wakeupAdhkarEnabled = prefs.getBool('wakeupAdhkarEnabled') ?? true;
     morningAdhkarEnabled = prefs.getBool('morningAdhkarEnabled') ?? true;
     eveningAdhkarEnabled = prefs.getBool('eveningAdhkarEnabled') ?? true;
-    wakeupAdhkarEnabled = prefs.getBool('wakeupAdhkarEnabled') ?? true;
-    sleepAdhkarEnabled = prefs.getBool('sleepAdhkarEnabled') ?? true;
-    fridayKahfEnabled = prefs.getBool('fridayKahfEnabled') ?? true;
     dndDuringPrayerEnabled = prefs.getBool('dndDuringPrayerEnabled') ?? false;
     dndDurationMinutes = prefs.getInt('dndDurationMinutes') ?? 20;
     nightPrayerTimesEnabled = prefs.getBool('nightPrayerTimesEnabled') ?? false;
@@ -1662,9 +1730,12 @@ class PrayerTimesLogic extends GetxController {
       int? fajrExtra1Delay,
       bool? fajrExtra2Value,
       int? fajrExtra2Delay,
+      bool? fajrSnoozeValue,
+      int? fajrSnoozeInterval,
       bool? prePrayerValue,
       int? prePrayerOffset,
       Map<String, bool>? prePrayerMap,
+      String? prePrayerModeValue,
       bool? postPrayerValue,
       int? postPrayerOffset,
       Map<String, bool>? postPrayerMap,
@@ -1806,6 +1877,15 @@ class PrayerTimesLogic extends GetxController {
           'fajrExtra2Minutes', fajrExtra2Delay.clamp(1, 60));
       fajrExtra2Minutes = fajrExtra2Delay.clamp(1, 60);
     }
+    if (fajrSnoozeValue != null) {
+      await prefs.setBool('fajrSnoozeEnabled', fajrSnoozeValue);
+      fajrSnoozeEnabled = fajrSnoozeValue;
+    }
+    if (fajrSnoozeInterval != null) {
+      await prefs.setInt(
+          'fajrSnoozeMinutes', fajrSnoozeInterval.clamp(1, 60));
+      fajrSnoozeMinutes = fajrSnoozeInterval.clamp(1, 60);
+    }
     if (prePrayerValue != null) {
       await prefs.setBool('prePrayerEnabled', prePrayerValue);
       prePrayerEnabled = prePrayerValue;
@@ -1819,6 +1899,19 @@ class PrayerTimesLogic extends GetxController {
         await prefs.setBool('prePrayer_${e.key}', e.value);
         prePrayerPerPrayer[e.key] = e.value;
       }
+    }
+    if (prePrayerModeValue != null) {
+      final sanitized =
+          prePrayerModeValue == 'alarm' ? 'alarm' : 'quiet';
+      if (sanitized != prePrayerMode) {
+        prePrayerMode = sanitized;
+        // Force the pre-prayer alarm to re-arm: the trigger timestamp may
+        // be identical, but the native scheduling path (exact-while-idle
+        // vs setAlarmClock) changed, so the diff cache must not skip it.
+        _lastScheduledTriggers
+            .removeWhere((k, _) => k.startsWith('pre:'));
+      }
+      await prefs.setString('prePrayerMode', prePrayerMode);
     }
     if (postPrayerValue != null) {
       await prefs.setBool('postPrayerEnabled', postPrayerValue);
@@ -2260,45 +2353,105 @@ class PrayerTimesLogic extends GetxController {
     await syncAdditionalAlarms();
   }
 
-  /// Heavy-sleeper chain: re-fire the Fajr challenge at Fajr +N minutes.
-  /// Anchored to the Fajr prayer itself (not the challenge time, which may be
-  /// Last-Third). Each slot cancels first; disabled slots cancel stale alarms.
+  /// Heavy-sleeper snooze: re-fire the Fajr challenge every X minutes
+  /// after Fajr until it is solved. Dart schedules the chain head
+  /// (slot 1); every native fire re-arms the alternate slot while the
+  /// chain is armed, so hands stay off once a chain is live for today.
   Future<void> _syncFajrExtraAlarms(
       PrayerTime fajrPrayer, DateTime now) async {
-    if (!fajrChallengeEnabled) {
+    if (!fajrChallengeEnabled || !fajrSnoozeEnabled) {
       await Future.wait([
         _sendAlarmIfChanged('fajrExtra1', 0,
             PrayerNotificationHelper.scheduleFajrExtra1Alarm),
         _sendAlarmIfChanged('fajrExtra2', 0,
             PrayerNotificationHelper.scheduleFajrExtra2Alarm),
       ]);
+      await _setSnoozeArmed(false, '');
       return;
     }
-    int desiredOne(bool enabled, int delayMin) {
-      if (!enabled) return 0;
-      var t = fajrPrayer.time.add(Duration(minutes: delayMin.clamp(1, 60)));
-      if (!t.isAfter(now)) t = t.add(const Duration(days: 1));
-      return t.isAfter(now) ? t.millisecondsSinceEpoch : 0;
+    final todayStr = _ymd(fajrPrayer.time);
+    if (fajrSnoozeArmed && fajrSnoozeArmedFor == todayStr) {
+      // Live chain owned by the native ping-pong — hands off.
+      return;
     }
+    final head = snoozeHeadTrigger(
+      fajrTime: fajrPrayer.time,
+      minutes: fajrSnoozeMinutes,
+      now: now,
+    );
+    if (head == 0) return;
+    await _sendAlarmIfChanged('fajrExtra1', head,
+        PrayerNotificationHelper.scheduleFajrExtra1Alarm);
+    await _setSnoozeArmed(true, todayStr);
+  }
 
-    // Batched + diffed: same final alarm state, one parallel IPC burst only
-    // when a desired trigger actually changed.
+  /// First snooze trigger (ms since epoch) for a Fajr time: Fajr + X
+  /// minutes, rolled to the next day when already past. Pure (testable).
+  static int snoozeHeadTrigger({
+    required DateTime fajrTime,
+    required int minutes,
+    required DateTime now,
+  }) {
+    var t = fajrTime.add(Duration(minutes: minutes.clamp(1, 60)));
+    if (!t.isAfter(now)) t = t.add(const Duration(days: 1));
+    return t.isAfter(now) ? t.millisecondsSinceEpoch : 0;
+  }
+
+  static String _ymd(DateTime t) => '${t.year}-${t.month}-${t.day}';
+
+  /// Persists the snooze chain state (native ping-pong reads it at fire
+  /// time). Skips writes when nothing changed.
+  Future<void> _setSnoozeArmed(bool armed, String forDate) async {
+    if (fajrSnoozeArmed == armed && fajrSnoozeArmedFor == forDate) return;
+    fajrSnoozeArmed = armed;
+    fajrSnoozeArmedFor = forDate;
+    try {
+      final prefs = SharedPrefsCache.instance;
+      await prefs.setBool('fajrSnoozeArmed', armed);
+      await prefs.setString('fajrSnoozeArmedFor', forDate);
+    } catch (_) {}
+  }
+
+  /// Stops a live snooze chain: cancels both native slots and disarms,
+  /// so no further re-ring fires until the next Fajr cycle. Called when
+  /// the challenge is solved (and when disabling the challenge/snooze
+  /// via [_syncFajrExtraAlarms]).
+  Future<void> disarmFajrSnooze() async {
     await Future.wait([
-      _sendAlarmIfChanged(
-          'fajrExtra1',
-          desiredOne(fajrExtra1Enabled, fajrExtra1Minutes),
+      _sendAlarmIfChanged('fajrExtra1', 0,
           PrayerNotificationHelper.scheduleFajrExtra1Alarm),
-      _sendAlarmIfChanged(
-          'fajrExtra2',
-          desiredOne(fajrExtra2Enabled, fajrExtra2Minutes),
+      _sendAlarmIfChanged('fajrExtra2', 0,
           PrayerNotificationHelper.scheduleFajrExtra2Alarm),
     ]);
+    await _setSnoozeArmed(false, fajrSnoozeArmedFor);
   }
 
   /// Syncs Suhoor / Pre-Fajr / Bedtime native exact alarms from the current
   /// prayer times + user offsets. Every path cancels first (0 = cancel), so
   /// toggling OFF or a passed time can never leave a stale PendingIntent.
   /// All three are real AlarmManager alarms — no faked UI.
+  /// Next bedtime occurrence from the bedtime settings (fixed clock time or
+  /// Fajr-relative), rolled to tomorrow when already past. Pure DateTime
+  /// math, shared by the native bedtime alarm and the sleep-adhkar reminder
+  /// so both mean the same "bedtime". Falls back to the fixed clock time
+  /// when the relative mode has no Fajr data.
+  DateTime _bedtimeDateTime(DateTime now) {
+    PrayerTime? fajr;
+    try {
+      fajr = prayerTimes?.firstWhere((p) => p.name == 'Fajr');
+    } catch (_) {
+      fajr = null;
+    }
+    late DateTime t;
+    if (bedtimeRelativeToFajr && fajr != null) {
+      t = fajr.time.subtract(Duration(hours: bedtimeRelativeHours));
+    } else {
+      t = DateTime(now.year, now.month, now.day, bedtimeHour, bedtimeMinute);
+    }
+    if (!t.isAfter(now)) t = t.add(const Duration(days: 1));
+    return t;
+  }
+
   Future<void> syncAdditionalAlarms() async {
     try {
       final now = DateTime.now();
@@ -2355,16 +2508,8 @@ class PrayerTimesLogic extends GetxController {
           '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
       int bedtimeDesired = 0;
       if (bedtimeAlarmEnabled && bedtimeSkipDate != todayKey) {
-        if (bedtimeRelativeToFajr && fajr != null) {
-          var t = fajr.time.subtract(Duration(hours: bedtimeRelativeHours));
-          if (!t.isAfter(now)) t = t.add(const Duration(days: 1));
-          bedtimeDesired = t.millisecondsSinceEpoch;
-        } else {
-          var t = DateTime(
-              now.year, now.month, now.day, bedtimeHour, bedtimeMinute);
-          if (!t.isAfter(now)) t = t.add(const Duration(days: 1));
-          bedtimeDesired = t.millisecondsSinceEpoch;
-        }
+        final t = _bedtimeDateTime(now);
+        bedtimeDesired = t.isAfter(now) ? t.millisecondsSinceEpoch : 0;
       }
 
       final prePost = _desiredPrePostPrayers(now);
@@ -2455,17 +2600,6 @@ class PrayerTimesLogic extends GetxController {
       postMillis: postMillis,
       postName: postName
     );
-  }
-
-  /// Skips tonight's bedtime reminder once without disabling the schedule.
-  Future<void> skipBedtimeOnce() async {
-    final now = DateTime.now();
-    bedtimeSkipDate =
-        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-    final prefs = SharedPrefsCache.instance;
-    await prefs.setString('bedtimeSkipDate', bedtimeSkipDate);
-    await _sendAlarmIfChanged(
-        'bedtime', 0, PrayerNotificationHelper.scheduleBedtimeAlarm);
   }
 
   Map<String, dynamic> getNextPrayerInfo() {
@@ -2611,7 +2745,7 @@ class PrayerTimesLogic extends GetxController {
     // Schedule Adhkar Notifications
     if (morningAdhkarEnabled) {
       final fajr = prayerTimes!.firstWhere((p) => p.name == 'Fajr');
-      DateTime adhkarTime = fajr.time.add(const Duration(hours: 1));
+      DateTime adhkarTime = fajr.time.add(const Duration(minutes: 40));
       if (adhkarTime.isBefore(DateTime.now())) {
         adhkarTime = adhkarTime.add(const Duration(days: 1));
       }
@@ -2631,7 +2765,7 @@ class PrayerTimesLogic extends GetxController {
 
     if (eveningAdhkarEnabled) {
       final asr = prayerTimes!.firstWhere((p) => p.name == 'Asr');
-      DateTime adhkarTime = asr.time.add(const Duration(hours: 1));
+      DateTime adhkarTime = asr.time.add(const Duration(minutes: 30));
       if (adhkarTime.isBefore(DateTime.now())) {
         adhkarTime = adhkarTime.add(const Duration(days: 1));
       }
@@ -2673,26 +2807,37 @@ class PrayerTimesLogic extends GetxController {
       NotificationService().cancelNotification(NotificationIds.wakeupAdhkar);
     }
 
+    // Sleep adhkar follows the bedtime time (single sleep reminder — no
+    // more Isha+1h). When the native bedtime alarm will ring tonight it
+    // already covers the reminder, so the duplicate local notification is
+    // suppressed; "skip tonight" silences both.
     if (sleepAdhkarEnabled) {
-      final isha = prayerTimes!.firstWhere((p) => p.name == 'Isha');
-      DateTime adhkarTime = isha.time.add(const Duration(hours: 1));
-      if (adhkarTime.isBefore(DateTime.now())) {
-        adhkarTime = adhkarTime.add(const Duration(days: 1));
+      final now = DateTime.now();
+      final todayKey =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      final tonightSkipped = bedtimeSkipDate == todayKey;
+      final bedtimeWillRing = bedtimeAlarmEnabled && !tonightSkipped;
+      if (tonightSkipped || bedtimeWillRing) {
+        NotificationService().cancelNotification(NotificationIds.sleepAdhkar);
+        _lastAdhkarSchedule.remove('sleep');
+      } else {
+        final DateTime adhkarTime = _bedtimeDateTime(now);
+        _scheduleAdhkarOnce('sleep', adhkarTime, 'أذكار النوم',
+            'باسمك ربي وضعت جنبي وبك أرفعه', () {
+          NotificationService().showNotification(
+            NotificationIds.sleepAdhkar,
+            'أذكار النوم',
+            'باسمك ربي وضعت جنبي وبك أرفعه',
+            adhkarTime,
+            notificationSoundEnabled,
+            payload: NotificationIds.sleepAdhkarPayload,
+            isAlarm: false,
+          );
+        });
       }
-      _scheduleAdhkarOnce('sleep', adhkarTime, 'أذكار النوم',
-          'باسمك ربي وضعت جنبي وبك أرفعه', () {
-        NotificationService().showNotification(
-          NotificationIds.sleepAdhkar,
-          'أذكار النوم',
-          'باسمك ربي وضعت جنبي وبك أرفعه',
-          adhkarTime,
-          notificationSoundEnabled,
-          payload: NotificationIds.sleepAdhkarPayload,
-          isAlarm: false,
-        );
-      });
     } else {
       NotificationService().cancelNotification(NotificationIds.sleepAdhkar);
+      _lastAdhkarSchedule.remove('sleep');
     }
 
     if (fridayKahfEnabled) {
@@ -2704,15 +2849,13 @@ class PrayerTimesLogic extends GetxController {
         fridayTime = fridayTime.add(const Duration(days: 7));
       }
       // The Kahf reminder is a UI string (not Quran/dua source text), so it
-      // follows the app language via ARB. The controller has no BuildContext,
-      // so resolve via the stored language code; any failure keeps the
-      // Arabic defaults and never breaks scheduling (offline-safe).
+      // follows the Arabic-only app UI via ARB. The controller has no
+      // BuildContext, so resolve the Arabic locale directly; any failure
+      // keeps the Arabic defaults and never breaks scheduling (offline-safe).
       String kahfTitle = 'سورة الكهف';
       String kahfBody = 'لا تنس قراءة سورة الكهف اليوم — نور ما بين الجمعتين';
       try {
-        final lang =
-            SharedPrefsCache.instance.getString('app_language') ?? 'ar';
-        final kahfLoc = lookupAppLocalizations(Locale(lang));
+        final kahfLoc = lookupAppLocalizations(const Locale('ar'));
         kahfTitle = kahfLoc.nsFridayKahfTitle;
         kahfBody = kahfLoc.nsFridayKahfBody;
       } catch (_) {
@@ -2797,6 +2940,15 @@ class PrayerTimesLogic extends GetxController {
   void _handleTriggeredAlarm(String prayerName) {
     if (kDebugMode) print("Triggered Alarm: $prayerName");
 
+    // Pre-prayer sound alarm tapped: native already silenced it on tap
+    // (MainActivity.handleIntent); this is an idempotent safety net for
+    // cold-start / resume paths. Navigation to prayer_times arrives via
+    // the separate screen_to_open callback.
+    if (prayerName.startsWith('PrePrayer:')) {
+      PrayerNotificationHelper.stopAlarmSound();
+      return;
+    }
+
     // Only handle Fajr Challenge triggers
     if (prayerName == 'Fajr_Challenge' || prayerName == 'تحي الفجر') {
       if (notificationMode == 3) return; // "No alert" silences everything
@@ -2807,6 +2959,23 @@ class PrayerTimesLogic extends GetxController {
 
       // No Dart-side audio here: native AlarmSound already rings.
       _openFajrChallenge();
+      return;
+    }
+
+    // Bedtime / sleep alarm tap -> open أذكار النوم.
+    if (prayerName == 'Bedtime' || prayerName == 'Sleep') {
+      if (notificationMode == 3) return;
+      NotificationService()
+          .handleAdhkarNotification(NotificationIds.sleepAdhkarPayload);
+      return;
+    }
+
+    // Post-prayer alarm tap (fallback when delivered via triggered_prayer
+    // instead of screen_to_open) -> open الأذكار بعد السلام من الصلاة.
+    if (prayerName == 'PostPrayer' || prayerName.startsWith('PostPrayer:')) {
+      if (notificationMode == 3) return;
+      NotificationService().handleAdhkarNotification(
+          NotificationIds.afterPrayerAdhkarPayload);
       return;
     }
 

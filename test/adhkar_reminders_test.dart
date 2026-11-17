@@ -84,30 +84,9 @@ void main() {
     logic.stopNotificationUpdates();
   });
 
-  test('Friday Kahf reminder content localized in ar/en/fr', () {
-    expect(
-      lookupAppLocalizations(const Locale('ar')).nsFridayKahfTitle,
-      'سورة الكهف',
-    );
-    expect(
-      lookupAppLocalizations(const Locale('en')).nsFridayKahfTitle,
-      'Surah Al-Kahf',
-    );
-    expect(
-      lookupAppLocalizations(const Locale('fr')).nsFridayKahfTitle,
-      'Sourate Al-Kahf',
-    );
-    expect(
-      lookupAppLocalizations(const Locale('ar')).nsFridayKahfBody,
-      contains('الكهف'),
-    );
-    expect(
-      lookupAppLocalizations(const Locale('en')).nsFridayKahfBody,
-      contains('Al-Kahf'),
-    );
-    expect(
-      lookupAppLocalizations(const Locale('fr')).nsFridayKahfBody,
-      contains('Kahf'),
-    );
+  test('Friday Kahf reminder content is Arabic (Arabic-only UI)', () {
+    final ar = lookupAppLocalizations(const Locale('ar'));
+    expect(ar.nsFridayKahfTitle, 'سورة الكهف');
+    expect(ar.nsFridayKahfBody, contains('الكهف'));
   });
 }

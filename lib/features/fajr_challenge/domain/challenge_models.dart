@@ -224,6 +224,15 @@ class ShakeChallenge extends WakeUpChallenge {
   void reset() => _progress = 0;
 }
 
+/// Memory pairs per difficulty: easy 4 (8 tiles), medium 6 (12 tiles),
+/// hard 8 (16 tiles). The UI keeps 4 rows and adapts the column count
+/// (2/3/4) so fewer tiles render bigger and fill the screen.
+int memoryPairsForDifficulty(ChallengeDifficulty d) => switch (d) {
+      ChallengeDifficulty.easy => 4,
+      ChallengeDifficulty.medium => 6,
+      ChallengeDifficulty.hard => 8,
+    };
+
 /// Random picker: chooses from the *enabled* challenge list only.
 ChallengeType pickRandomChallenge(List<ChallengeType> enabled, {Random? rng}) {
   final pool = enabled.where((c) => c != ChallengeType.random).toList();

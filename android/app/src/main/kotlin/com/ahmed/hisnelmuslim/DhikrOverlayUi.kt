@@ -30,8 +30,19 @@ import com.ahmed.hisnelmuslim.databinding.OverlayDhikrReminderBinding
  */
 object DhikrOverlayUi {
 
-    /** Auto-dismiss duration, matching the previous programmatic card. */
-    const val DISPLAY_MS = 5000L
+    /** Legacy fixed auto-dismiss; prefer [displayMsFor] (adaptive). */
+    const val DISPLAY_MS = 15000L
+
+    /**
+     * Adaptive auto-dismiss so every dhikr can actually be read: ~150ms
+     * per char over a 6s base, clamped to 10..20s. Short adhkar ("سبحان
+     * الله") show 10s; the longest overlay adhkar (~80 chars) show ~18s.
+     * Tap-to-dismiss still works, so longer display never traps the user.
+     */
+    fun displayMsFor(text: String): Long {
+        val ms = 6000L + text.length * 150L
+        return ms.coerceIn(10_000L, 20_000L)
+    }
 
     fun overlayParams(ctx: Context): WindowManager.LayoutParams {
         val overlayType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
@@ -111,7 +122,7 @@ object DhikrOverlayUi {
     }
 
     /**
-     * Shrinks the progress fill from full width to zero over [DISPLAY_MS].
+     * Shrinks the progress fill from full width to zero over [durationMs].
      * Returns the animator so the caller can `cancel()` it on tap-to-dismiss
      * (cancelling suppresses the end callback — exit runs exactly once via
      * the caller's `wasDismissed` guard).
@@ -119,6 +130,7 @@ object DhikrOverlayUi {
     fun startProgress(
         ctx: Context,
         binding: OverlayDhikrReminderBinding,
+        durationMs: Long = DISPLAY_MS,
         onFinished: () -> Unit,
     ): ValueAnimator {
         val fullWidth = TypedValue.applyDimension(
@@ -127,7 +139,7 @@ object DhikrOverlayUi {
             ctx.resources.displayMetrics
         ).toInt()
         return ValueAnimator.ofFloat(1f, 0f).apply {
-            duration = DISPLAY_MS
+            duration = durationMs
             interpolator = LinearInterpolator()
             addUpdateListener { animator ->
                 val fraction = animator.animatedValue as Float

@@ -6,12 +6,11 @@ import 'package:small_husn_muslim/features/asmaa_allah/presentation/asmaa_allah_
 import 'package:small_husn_muslim/features/azkar/presentation/home_page.dart';
 import 'package:small_husn_muslim/features/dua/presentation/dua_screen.dart';
 import 'package:small_husn_muslim/features/masbaha/presentation/custom_dikr_screen.dart';
+import 'package:small_husn_muslim/features/mushaf/presentation/reader_page.dart';
 import 'package:small_husn_muslim/features/nakhtem/presentation/screens/khatma_home_screen.dart';
 import 'package:small_husn_muslim/features/prayer_times/presentation/mosque_map_screen.dart';
 import 'package:small_husn_muslim/features/prayer_times/presentation/prayer_times_screen.dart';
 import 'package:small_husn_muslim/features/qibla/presentation/qibla_screen.dart';
-import 'package:small_husn_muslim/features/quran/presentation/screens/home_screen.dart'
-    as quran_home;
 import 'package:small_husn_muslim/features/ruqyah/presentation/ruqyah_screen.dart';
 import 'package:small_husn_muslim/features/settings/presentation/settings_screen.dart';
 
@@ -26,7 +25,7 @@ import 'package:small_husn_muslim/features/todo/presentation/todo_screen.dart';
 /// - Sections are built lazily on first visit ([MainNavController.visited]),
 ///   so heavy pages (map, compass sensors, book data) don't all initialize
 ///   at startup. Unvisited slots render an empty placeholder.
-/// - Detail screens (Adhkar details, Mushaf reader, settings sub-pages, …)
+/// - Detail screens (Adhkar details, settings sub-pages, …)
 ///   are pushed with `Get.to` on top of the shell, so Back still works
 ///   *within* a section.
 class MainShell extends StatefulWidget {
@@ -46,7 +45,7 @@ class _MainShellState extends State<MainShell> {
 
   static const _pages = [
     MyHomePageScreen(),
-    quran_home.HomeScreen(),
+    ReaderPage(),
     KhatmaHomeScreen(),
     PrayerTimesScreen(),
     QiblaScreen(),

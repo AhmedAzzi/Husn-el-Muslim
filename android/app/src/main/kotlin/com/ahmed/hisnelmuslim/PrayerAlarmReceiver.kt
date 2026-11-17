@@ -195,8 +195,20 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         try {
             when (intent.action) {
                 ACTION_FAJR_CHALLENGE -> triggerFajrChallenge(context)
-                ACTION_FAJR_EXTRA_1 -> triggerFajrChallenge(context)
-                ACTION_FAJR_EXTRA_2 -> triggerFajrChallenge(context)
+                // Snooze ping-pong: each extra re-fires the challenge, then
+                // chains the alternate slot +X minutes unless solved/disabled.
+                ACTION_FAJR_EXTRA_1 -> {
+                    triggerFajrChallenge(context)
+                    AlarmScheduler.chainFajrSnooze(
+                        context, AlarmScheduler.AlarmKind.FAJR_EXTRA_2,
+                        "fajrextra2_timestamp")
+                }
+                ACTION_FAJR_EXTRA_2 -> {
+                    triggerFajrChallenge(context)
+                    AlarmScheduler.chainFajrSnooze(
+                        context, AlarmScheduler.AlarmKind.FAJR_EXTRA_1,
+                        "fajrextra1_timestamp")
+                }
                 ACTION_SUHOOR -> triggerWakeUp(
                     context, SUHOOR_CHANNEL_ID, SUHOOR_NOTIFICATION_ID,
                     "وقت السحور", "حان وقت السحور قبل الفجر",
@@ -334,7 +346,21 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             .notify(BEDTIME_NOTIFICATION_ID, notification)
     }
 
-    /** Pre/post prayer: quiet informational reminder, no sound loop. */
+    /** True when the user picked the real sound alarm for pre-prayer. */
+    private fun isPrePrayerAlarmMode(context: Context): Boolean {
+        return try {
+            context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                .getString("flutter.prePrayerMode", "quiet") == "alarm"
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Pre/post prayer: quiet informational reminder by default; pre-prayer
+     * becomes a real sound alarm (AlarmSound + full-screen) when the user
+     * picked "alarm" in the chooser. Post-prayer always stays quiet.
+     * Post-prayer taps open the after-prayer adhkar (الأذكار بعد السلام من
+     * الصلاة); pre-prayer taps open the prayer-times screen. */
     private fun triggerPrePost(
         context: Context,
         channelId: String,
@@ -344,12 +370,20 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         prayerName: String,
     ) {
         if (notificationMode(context) == 3) return
+        val useAlarm = notificationId == PREPRAYER_NOTIFICATION_ID && isPrePrayerAlarmMode(context)
+        if (useAlarm) {
+            triggerPrePrayerAlarm(context, title, body, prayerName)
+            return
+        }
         createChannel(context, channelId, "Pre/Post prayer", NotificationManager.IMPORTANCE_DEFAULT)
+        val isPostPrayer = notificationId == POSTPRAYER_NOTIFICATION_ID
         val intent = Intent(context, MainActivity::class.java).apply {
             action = Intent.ACTION_MAIN
             addCategory(Intent.CATEGORY_LAUNCHER)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-            putExtra("screen_to_open", "prayer_times")
+            // Quiet post-prayer stays lock-screen-free (no triggered_prayer):
+            // tap routes via screen_to_open only, handled in Dart.
+            putExtra("screen_to_open", if (isPostPrayer) "adhkar_after_prayer" else "prayer_times")
         }
         val pendingIntent = PendingIntent.getActivity(
             context, notificationId, intent,
@@ -369,6 +403,61 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             .notify(notificationId, notification)
     }
 
+    /**
+     * Pre-prayer REAL alarm path (user picked "alarm"): same Doze-proof
+     * behavior as Suhoor/Pre-Fajr wake-ups — [AlarmSound] loop + HIGH
+     * channel + full-screen intent + bring activity to front. Audible even
+     * when the Dart engine is dead.
+     */
+    private fun triggerPrePrayerAlarm(
+        context: Context,
+        title: String,
+        body: String,
+        prayerName: String,
+    ) {
+        createChannel(context, PREPOST_CHANNEL_ID, "Pre/Post prayer", NotificationManager.IMPORTANCE_HIGH)
+        AlarmSound.play(context)
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_MAIN
+            addCategory(Intent.CATEGORY_LAUNCHER)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("screen_to_open", "prayer_times")
+            putExtra("triggered_prayer", "PrePrayer:$prayerName")
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context, PREPRAYER_NOTIFICATION_ID, intent,
+            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0) or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        // Stop action: silences the loop without opening the app.
+        val stopPendingIntent = PendingIntent.getBroadcast(
+            context, PREPRAYER_NOTIFICATION_ID + 100,
+            Intent(context, StopAdhanReceiver::class.java),
+            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0) or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val builder = NotificationCompat.Builder(context, PREPOST_CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .addAction(R.mipmap.ic_launcher, "إيقاف", stopPendingIntent)
+            .setSound(null) // AlarmSound owns playback (audible when engine is dead)
+        if (canUseFullScreen(context)) builder.setFullScreenIntent(pendingIntent, true)
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .notify(PREPRAYER_NOTIFICATION_ID, builder.build())
+        // NOTE: no immediate startActivity here (unlike wake-up alarms).
+        // The full-screen intent already shows on locked devices; on
+        // unlocked devices the heads-up notification waits for the user's
+        // tap, so the alarm keeps ringing until they tap or hit Stop
+        // instead of being silenced instantly by an auto-open.
+    }
+
     private fun arabicName(en: String): String = when (en) {
         "Fajr" -> "الفجر"
         "Sunrise" -> "الشروق"
@@ -380,6 +469,31 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     }
 
     private fun triggerPrayer(context: Context, prayerName: String) {
+        // Prayer boundaries MUST advance widgets + persistent notification even
+        // when the ayat overlay is disabled or the app process is dead. These
+        // are cheap, allocation-light posts from cached prefs — no service
+        // start required — so they run unconditionally before the early outs.
+        try {
+            PrayerWidgetData.updateAll(context)
+        } catch (_: Exception) {
+        }
+        try {
+            PrayerNotificationPoster.refresh(context)
+        } catch (_: Exception) {
+        }
+        // Chain the widget-refresh tick to the newly-resolved next prayer so
+        // transitions keep working without the app being opened.
+        try {
+            val snap = PrayerWidgetData.read(context)
+            val next = PrayerWidgetData.resolveNext(
+                snap, System.currentTimeMillis()
+            )
+            if (next != null && next.ts > System.currentTimeMillis() + 10_000) {
+                AlarmScheduler.scheduleWidgetRefresh(context, next.ts)
+            }
+        } catch (_: Exception) {
+        }
+
         if (notificationMode(context) == 3) return // No alert
 
         handleDndDuringPrayer(context, prayerName)
@@ -394,10 +508,16 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             action = PrayerTimeService.ACTION_TRIGGER_AYAT
             putExtra("prayer_name", prayerName)
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.startForegroundService(serviceIntent)
-        } else {
-            context.startService(serviceIntent)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(serviceIntent)
+            } else {
+                context.startService(serviceIntent)
+            }
+        } catch (_: Exception) {
+            // Background FGS-start ban (Android 12+) while the app is in the
+            // background: widgets + notification above are already refreshed;
+            // the overlay will fire on next app open via the service fallback.
         }
     }
 

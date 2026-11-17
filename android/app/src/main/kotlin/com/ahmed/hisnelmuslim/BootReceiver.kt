@@ -21,9 +21,17 @@ class BootReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        /** Rebuild exact AlarmManager alarms + refresh widgets + restart service. */
+        /**
+         * Rebuild exact AlarmManager alarms + refresh widgets + repost the
+         * persistent notification + restart service (best effort).
+         *
+         * The notification repost uses NotificationManager directly (no FGS
+         * start), so it survives the Android 12+ background-FGS-start ban
+         * that makes the service restart below best-effort only.
+         */
         fun reschedule(context: Context) {
             // Rebuild exact AlarmManager alarms from the persisted timestamps
+            // (also re-arms the widget-refresh transition tick).
             try {
                 AlarmScheduler.scheduleAllFromPrefs(context)
             } catch (e: Exception) {
@@ -40,6 +48,15 @@ class BootReceiver : BroadcastReceiver() {
                 TodoWidgetData.updateAll(context)
             } catch (e: Exception) {
                 Log.d("BootReceiver", "Todo widget refresh failed: ${e.message}")
+            }
+
+            // Repost the Chronometer-based ongoing notification from cache.
+            // No service start needed — works on locked/boot, background, and
+            // when the FGS restart below is rejected by the system.
+            try {
+                PrayerNotificationPoster.refresh(context)
+            } catch (e: Exception) {
+                Log.d("BootReceiver", "Notification repost failed: ${e.message}")
             }
 
             // Direct-boot: the service needs user-unlocked storage; skip the

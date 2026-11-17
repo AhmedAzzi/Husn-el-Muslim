@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:small_husn_muslim/core/widgets/app_feedback.dart';
 import 'package:small_husn_muslim/core/widgets/app_sheets.dart';
+import 'package:small_husn_muslim/core/l10n/duration_label.dart';
 import 'package:small_husn_muslim/features/overlays/presentation/dhikr_reminder_helper.dart';
 import 'package:small_husn_muslim/features/prayer_times/controllers/prayer_times_logic.dart';
 import 'package:small_husn_muslim/features/prayer_times/services/prayer_notification_helper.dart';
@@ -163,6 +164,7 @@ class _NotificationSettingsScreenState
       bool? prePrayerValue,
       int? prePrayerOffset,
       Map<String, bool>? prePrayerMap,
+      String? prePrayerModeValue,
       bool? postPrayerValue,
       int? postPrayerOffset,
       Map<String, bool>? postPrayerMap,
@@ -227,6 +229,7 @@ class _NotificationSettingsScreenState
       prePrayerValue: prePrayerValue ?? _logic.prePrayerEnabled,
       prePrayerOffset: prePrayerOffset ?? _logic.prePrayerOffsetMinutes,
       prePrayerMap: prePrayerMap ?? _logic.prePrayerPerPrayer,
+      prePrayerModeValue: prePrayerModeValue ?? _logic.prePrayerMode,
       postPrayerValue: postPrayerValue ?? _logic.postPrayerEnabled,
       postPrayerOffset: postPrayerOffset ?? _logic.postPrayerOffsetMinutes,
       postPrayerMap: postPrayerMap ?? _logic.postPrayerPerPrayer,
@@ -440,31 +443,7 @@ class _NotificationSettingsScreenState
                                   ),
                                 ),
                         ),
-                      ),
-                      // Quiet skip link instead of a full-width button.
-                      Center(
-                        child: TextButton.icon(
-                          onPressed: () async {
-                            await _logic.skipBedtimeOnce();
-                            if (!context.mounted) return;
-                            setState(() {});
-                            AppFeedback.snack(
-                              context,
-                              loc.nsSkippedTonight,
-                              type: AppFeedbackType.warn,
-                            );
-                          },
-                          icon: const Icon(Icons.skip_next_rounded, size: 16),
-                          label: Text(loc.nsSkipTonight,
-                              style:
-                                  const TextStyle(fontFamily: 'Amiri')),
-                          style: TextButton.styleFrom(
-                            foregroundColor: Colors.grey,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 4),
-                          ),
-                        ),
-                      ),
+                       ),
                     ],
                     SettingsWidgets.buildDivider(context),
                     SettingsWidgets.buildSwitchTile(
@@ -491,12 +470,54 @@ class _NotificationSettingsScreenState
                                 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60,
                               ],
                               accentColor: const Color(0xFF10B981),
-                              labelOf: (v) => loc.sheetMinutes(v),
+                              labelOf: (v) => sheetDurationLabel(loc, v),
                               onChanged: (v) {
                                 setState(() =>
                                     _logic.prePrayerOffsetMinutes = v);
                                 _saveSettings(prePrayerOffset: v);
                               },
+                            ),
+                            const SizedBox(height: 10),
+                            // Alert style chooser: quiet notification
+                            // (default) vs real sound alarm.
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: SettingsWidgets.buildChoiceCard(
+                                    context: context,
+                                    title: loc.nsPrePrayerQuiet,
+                                    subtitle: loc.nsPrePrayerQuietSub,
+                                    isSelected:
+                                        _logic.prePrayerMode != 'alarm',
+                                    onTap: () {
+                                      if (_logic.prePrayerMode == 'alarm') {
+                                        setState(() =>
+                                            _logic.prePrayerMode = 'quiet');
+                                        _saveSettings(
+                                            prePrayerModeValue: 'quiet');
+                                      }
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: SettingsWidgets.buildChoiceCard(
+                                    context: context,
+                                    title: loc.nsPrePrayerAlarm,
+                                    subtitle: loc.nsPrePrayerAlarmSub,
+                                    isSelected:
+                                        _logic.prePrayerMode == 'alarm',
+                                    onTap: () {
+                                      if (_logic.prePrayerMode != 'alarm') {
+                                        setState(() =>
+                                            _logic.prePrayerMode = 'alarm');
+                                        _saveSettings(
+                                            prePrayerModeValue: 'alarm');
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 8),
                             HusnPrayerToggleRow(
@@ -543,7 +564,7 @@ class _NotificationSettingsScreenState
                                 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60,
                               ],
                               accentColor: const Color(0xFFF59E0B),
-                              labelOf: (v) => loc.sheetMinutes(v),
+                              labelOf: (v) => sheetDurationLabel(loc, v),
                               onChanged: (v) {
                                 setState(() =>
                                     _logic.postPrayerOffsetMinutes = v);
@@ -633,21 +654,8 @@ class _NotificationSettingsScreenState
                         _saveSettings(wakeupAdhkarValue: value);
                       },
                     ),
-                    SettingsWidgets.buildDivider(context),
-                    SettingsWidgets.buildSwitchTile(
-                      context: context,
-                      title: loc.nsSleepAdhkar,
-                      subtitle: loc.nsSleepAdhkarSub,
-                      icon: Icons.bedtime_outlined,
-                      iconColor: const Color(0xFF6366F1),
-                      value: _logic.sleepAdhkarEnabled,
-                      onChanged: (value) {
-                        setState(() => _logic.sleepAdhkarEnabled = value);
-                        _saveSettings(sleepAdhkarValue: value);
-                      },
-                    ),
-                    SettingsWidgets.buildDivider(context),
-                    SettingsWidgets.buildSwitchTile(
+SettingsWidgets.buildDivider(context),
+                  SettingsWidgets.buildSwitchTile(
                       context: context,
                       title: loc.nsFridayKahf,
                       subtitle: loc.nsFridayKahfSub,

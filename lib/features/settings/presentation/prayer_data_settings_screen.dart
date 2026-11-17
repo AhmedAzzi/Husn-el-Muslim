@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:small_husn_muslim/core/widgets/husn_feedback_widgets.dart';
 import 'package:get/get.dart';
-import 'package:small_husn_muslim/core/navigation/main_nav_helper.dart';
 import 'package:small_husn_muslim/features/prayer_times/controllers/prayer_times_logic.dart';
 import 'package:small_husn_muslim/features/prayer_times/data/prayer_time.dart';
 import 'package:small_husn_muslim/core/widgets/app_feedback.dart';
@@ -20,6 +19,33 @@ class PrayerDataSettingsScreen extends StatefulWidget {
 class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
   final PrayerTimesLogic _prayerLogic = PrayerTimesLogic();
   bool _isRefreshingLocation = false;
+  // Mosque-picker search state. Owned by the State (not the sheet): the
+  // sheet's Obx can still rebuild during the pop-out animation after the
+  // route future completes, so disposing the controller in `whenComplete`
+  // caused "used after being disposed" crashes when adopting a mosque.
+  final TextEditingController _mosqueSearchCtrl = TextEditingController();
+  String _mosqueQuery = '';
+
+  @override
+  void dispose() {
+    _mosqueSearchCtrl.dispose();
+    super.dispose();
+  }
+
+  // Serializes bottom-sheet option taps. A double-tap would otherwise run
+  // Get.back() twice — popping the settings route underneath — and stack
+  // an identical SnackBar, whose overlapping enter/exit Heroes crash the
+  // transition ("multiple heroes share the same tag").
+  bool _handlingPick = false;
+  Future<void> _runPickExclusively(Future<void> Function() action) async {
+    if (_handlingPick) return;
+    _handlingPick = true;
+    try {
+      await action();
+    } finally {
+      _handlingPick = false;
+    }
+  }
 
   @override
   void initState() {
@@ -123,18 +149,11 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
             icon: Icons.mosque_rounded,
             isSelected:
                 _prayerLogic.prayerTimeSource == PrayerTimeSource.mosque,
-            onTap: () {
+            onTap: () => _runPickExclusively(() async {
               Get.back();
-              if (_prayerLogic.selectedMosque == null) {
-                // Mosque map is a main section: switch the shell instead of
-                // pushing a duplicate route.
-                MainNavHelper.goToMosqueMap();
-              } else {
-                setState(() =>
-                    _prayerLogic.setPrayerTimeSource(PrayerTimeSource.mosque));
-                snack(AppLocalizations.of(context)!.stSourceMosqueSet);
-              }
-            },
+              if (!mounted) return;
+              _showMosquePickerSheet();
+            }),
           ),
           SettingsWidgets.buildPickerOption(
             context: context,
@@ -143,17 +162,195 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
             icon: Icons.calculate_outlined,
             isSelected:
                 _prayerLogic.prayerTimeSource == PrayerTimeSource.calculated,
-            onTap: () {
+            onTap: () => _runPickExclusively(() async {
               Get.back();
-              setState(() => _prayerLogic
-                  .setPrayerTimeSource(PrayerTimeSource.calculated));
-              snack(AppLocalizations.of(context)!.stSourceCalcSet);
-            },
+              await _prayerLogic
+                  .setPrayerTimeSource(PrayerTimeSource.calculated);
+              if (!mounted) return;
+              setState(() {});
+              snack(loc.stSourceCalcSet);
+            }),
           ),
         ],
       ),
     );
   }
+  /// Mosque picker: nearest-mosque list in a bottom sheet (no map/search).
+  /// Refreshes the country list (sorted nearest-first), shows the closest
+  /// entries, and adopts the tapped mosque — which also switches the prayer
+  /// source to mosque times.
+  void _showMosquePickerSheet() {
+    final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Refresh the nearby list every time the sheet opens.
+    _prayerLogic.searchNearbyMosques();
+    _mosqueSearchCtrl.clear();
+    _mosqueQuery = '';
+    AppSheets.show(
+      context,
+      title: loc.stChooseMosque,
+      subtitle: loc.stMosquePickerSub,
+      // Obx rebuilds when the nearby search finishes; the inner
+      // StatefulBuilder rebuilds on each keystroke. Search state lives in
+      // State fields (see _mosqueSearchCtrl) so late rebuilds during the
+      // pop-out animation never touch a disposed controller.
+      child: Obx(() {
+        final isLoading = _prayerLogic.isSearchingMosques &&
+            _prayerLogic.nearbyMosques.isEmpty;
+        final all = _prayerLogic.nearbyMosques;
+        return StatefulBuilder(
+          builder: (_, setSheetState) {
+            final q = _mosqueQuery;
+            final filtered = q.isEmpty
+                ? all.take(20).toList()
+                : all.where((m) {
+                    final name = m.name.toLowerCase().contains(q);
+                    final city = m.city.toLowerCase().contains(q);
+                    final address =
+                        (m.address ?? '').toLowerCase().contains(q);
+                    return name || city || address;
+                  }).take(30).toList();
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: _mosqueSearchCtrl,
+                  onChanged: (v) => setSheetState(
+                      () => _mosqueQuery = v.trim().toLowerCase()),
+                  textInputAction: TextInputAction.search,
+                  style: const TextStyle(fontFamily: 'Amiri', fontSize: 16),
+                  decoration: InputDecoration(
+                    hintText: loc.mmSearchHint,
+                    hintStyle: TextStyle(
+                      fontFamily: 'Amiri',
+                      fontSize: 14,
+                      color: isDark ? Colors.white38 : Colors.black38,
+                    ),
+                    prefixIcon: const Icon(Icons.search_rounded,
+                        color: Color(0xFFD64463)),
+                    suffixIcon: q.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.clear_rounded, size: 20),
+                            color: isDark ? Colors.white54 : Colors.black45,
+                            onPressed: () {
+                              _mosqueSearchCtrl.clear();
+                              setSheetState(() => _mosqueQuery = '');
+                            },
+                          ),
+                    filled: true,
+                    fillColor: isDark
+                        ? const Color(0xFF282836)
+                        : Colors.grey.shade100,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (isLoading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 32),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                            Color(0xFFD64463)),
+                      ),
+                    ),
+                  )
+                else if (all.isEmpty)
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        loc.stMosquePickerEmpty,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: 14,
+                          color: isDark ? Colors.white60 : Colors.black54,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextButton.icon(
+                        onPressed: _prayerLogic.searchNearbyMosques,
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: Text(loc.mmRetry, style: HusnText.body),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFFD64463),
+                        ),
+                      ),
+                    ],
+                  )
+                else if (filtered.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Text(
+                      loc.mmEmptyNoResults,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Amiri',
+                        fontSize: 14,
+                        color: isDark ? Colors.white60 : Colors.black54,
+                      ),
+                    ),
+                  )
+                else ...[
+                  if (q.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        loc.mmMosqueCount(filtered.length),
+                        style: TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color:
+                              isDark ? Colors.white54 : Colors.grey.shade600,
+                        ),
+                      ),
+                    ),
+                  ...filtered.map((m) {
+                    final activeSlug = _prayerLogic.selectedMosque?.slug;
+                    final isMosqueSource =
+                        _prayerLogic.prayerTimeSource ==
+                            PrayerTimeSource.mosque;
+                    final distance = m.proximityMeters > 0
+                        ? loc.mmDistanceKm((m.proximityMeters / 1000)
+                            .toStringAsFixed(1))
+                        : null;
+                    final sub = distance == null
+                        ? m.city
+                        : '${m.city} • $distance';
+                    return SettingsWidgets.buildPickerOption(
+                      context: context,
+                      title: m.name,
+                      subtitle: sub,
+                      icon: Icons.mosque_rounded,
+                      isSelected: isMosqueSource && m.slug == activeSlug,
+                      onTap: () => _runPickExclusively(() async {
+                        Get.back();
+                        // Tapping the already-active mosque closes the sheet.
+                        if (isMosqueSource && m.slug == activeSlug) return;
+                        await _prayerLogic.setSelectedMosque(m);
+                        if (!mounted) return;
+                        setState(() {});
+                        snack(loc.mmAdoptedNow(m.name));
+                      }),
+                    );
+                  }),
+                ],
+              ],
+            );
+          },
+        );
+      }),
+    );
+  }
+
   void _showCalculationMethodPicker() {
     final loc = AppLocalizations.of(context)!;
       AppSheets.show(
@@ -169,12 +366,16 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
             subtitle: entry.value.subtitle,
             icon: Icons.mosque_rounded,
             isSelected: isSelected,
-            onTap: () {
+            onTap: () => _runPickExclusively(() async {
               Get.back();
-              setState(() => _prayerLogic.angles = entry.key);
-              _prayerLogic.saveCalculationSettings();
-              snack(AppLocalizations.of(context)!.stCalcSaved);
-            },
+              setState(() {
+                _prayerLogic.angles = entry.key;
+              });
+              await _prayerLogic.saveCalculationSettings();
+              if (!mounted) return;
+              setState(() {});
+              snack(loc.stCalcSaved);
+            }),
           );
         }).toList(),
       ),
@@ -195,12 +396,16 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
             subtitle: entry.value.subtitle,
             icon: Icons.wb_sunny_rounded,
             isSelected: isSelected,
-            onTap: () {
+            onTap: () => _runPickExclusively(() async {
               Get.back();
-              setState(() => _prayerLogic.asrMethod = entry.key);
-              _prayerLogic.saveCalculationSettings();
-              snack(AppLocalizations.of(context)!.stAsrSaved);
-            },
+              setState(() {
+                _prayerLogic.asrMethod = entry.key;
+              });
+              await _prayerLogic.saveCalculationSettings();
+              if (!mounted) return;
+              setState(() {});
+              snack(loc.stAsrSaved);
+            }),
           );
         }).toList(),
       ),
@@ -219,11 +424,18 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    Get.bottomSheet(
-      StatefulBuilder(
+    showModalBottomSheet<void>(
+      context: context,
+      // Single handle only: the content below draws its own pill.
+      // Without this the app theme adds a second handle above it.
+      showDragHandle: false,
+      clipBehavior: Clip.antiAlias,
+      isScrollControlled: true,
+      builder: (_) => StatefulBuilder(
         builder: (context, setSheetState) {
             return Container(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              padding: EdgeInsets.fromLTRB(
+                  20, 16, 20, 24 + MediaQuery.of(context).viewPadding.bottom),
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF1E1E28) : Colors.white,
                 borderRadius:
@@ -233,6 +445,7 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
+                    key: const ValueKey('sheet_drag_handle'),
                     width: 42,
                     height: 4,
                     decoration: BoxDecoration(
@@ -375,12 +588,13 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
                     width: double.infinity,
                     height: 48,
                     child: ElevatedButton(
-                      onPressed: () {
-                        _prayerLogic.saveCalculationSettings();
+                      onPressed: () => _runPickExclusively(() async {
+                        await _prayerLogic.saveCalculationSettings();
+                        if (!mounted) return;
                         setState(() {});
                         Get.back();
-                        snack(AppLocalizations.of(context)!.stManualSaved);
-                      },
+                        snack(loc.stManualSaved);
+                      }),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFD64463),
                         foregroundColor: Colors.white,
@@ -403,7 +617,6 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
             );
           },
         ),
-      isScrollControlled: true,
     );
   }
   void _showIqamaOffsetsSheet() {
@@ -418,11 +631,18 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    Get.bottomSheet(
-      StatefulBuilder(
+    showModalBottomSheet<void>(
+      context: context,
+      // Single handle only: the content below draws its own pill.
+      // Without this the app theme adds a second handle above it.
+      showDragHandle: false,
+      clipBehavior: Clip.antiAlias,
+      isScrollControlled: true,
+      builder: (_) => StatefulBuilder(
         builder: (context, setSheetState) {
             return Container(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              padding: EdgeInsets.fromLTRB(
+                  20, 16, 20, 24 + MediaQuery.of(context).viewPadding.bottom),
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF1E1E28) : Colors.white,
                 borderRadius:
@@ -432,6 +652,7 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
+                    key: const ValueKey('sheet_drag_handle'),
                     width: 42,
                     height: 4,
                     decoration: BoxDecoration(
@@ -578,12 +799,13 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
                     width: double.infinity,
                     height: 48,
                     child: ElevatedButton(
-                      onPressed: () {
-                        _prayerLogic.saveCalculationSettings();
+                      onPressed: () => _runPickExclusively(() async {
+                        await _prayerLogic.saveCalculationSettings();
+                        if (!mounted) return;
                         setState(() {});
                         Get.back();
-                        snack(AppLocalizations.of(context)!.stIqamaSaved);
-                      },
+                        snack(loc.stIqamaSaved);
+                      }),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFD64463),
                         foregroundColor: Colors.white,
@@ -606,18 +828,24 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
             );
           },
         ),
-      isScrollControlled: true,
     );
   }
   void _showHijriAdjustmentSheet() {
     final loc = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    Get.bottomSheet(
-      StatefulBuilder(
+    showModalBottomSheet<void>(
+      context: context,
+      // Single handle only: the content below draws its own pill.
+      // Without this the app theme adds a second handle above it.
+      showDragHandle: false,
+      clipBehavior: Clip.antiAlias,
+      isScrollControlled: true,
+      builder: (_) => StatefulBuilder(
         builder: (context, setSheetState) {
             return Container(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              padding: EdgeInsets.fromLTRB(
+                  20, 16, 20, 24 + MediaQuery.of(context).viewPadding.bottom),
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF1E1E28) : Colors.white,
                 borderRadius:
@@ -627,6 +855,7 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
+                    key: const ValueKey('sheet_drag_handle'),
                     width: 42,
                     height: 4,
                     decoration: BoxDecoration(
@@ -669,7 +898,9 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
                           icon: const Icon(Icons.remove_rounded, size: 24),
                           color: const Color(0xFFD64463),
                           onPressed: () {
-                            setSheetState(() => _prayerLogic.hijriOffset--);
+                            setSheetState(() {
+                              _prayerLogic.hijriOffset--;
+                            });
                           },
                         ),
                         Padding(
@@ -707,7 +938,9 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
                           icon: const Icon(Icons.add_rounded, size: 24),
                           color: const Color(0xFFD64463),
                           onPressed: () {
-                            setSheetState(() => _prayerLogic.hijriOffset++);
+                            setSheetState(() {
+                              _prayerLogic.hijriOffset++;
+                            });
                           },
                         ),
                       ],
@@ -718,12 +951,13 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
                     width: double.infinity,
                     height: 48,
                     child: ElevatedButton(
-                      onPressed: () {
-                        _prayerLogic.saveCalculationSettings();
+                      onPressed: () => _runPickExclusively(() async {
+                        await _prayerLogic.saveCalculationSettings();
+                        if (!mounted) return;
                         setState(() {});
                         Get.back();
-                        snack(AppLocalizations.of(context)!.stHijriSaved);
-                      },
+                        snack(loc.stHijriSaved);
+                      }),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFD64463),
                         foregroundColor: Colors.white,
@@ -816,7 +1050,7 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
                             ? loc.stCityChange(
                                 _prayerLogic.selectedMosque!.city)
                             : loc.stOpenMapChoose,
-                        icon: Icons.map_rounded,
+                        icon: Icons.list_rounded,
                         iconColor: const Color(0xFFD64463),
                         trailing: Container(
                           padding: const EdgeInsets.symmetric(
@@ -838,9 +1072,8 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
                             ),
                           ),
                         ),
-                        // Mosque map is a main section: switch the shell instead
-                        // of pushing a duplicate route.
-                        onTap: () => MainNavHelper.goToMosqueMap(),
+                        // Opens the nearest-mosque list sheet (no map).
+                        onTap: _showMosquePickerSheet,
                       ),
                       SettingsWidgets.buildDivider(context),
                     ],
@@ -927,7 +1160,9 @@ class _PrayerDataSettingsScreenState extends State<PrayerDataSettingsScreen> {
                       iconColor: const Color(0xFFD64463),
                       value: _prayerLogic.dstEnabled,
                       onChanged: (val) {
-                        setState(() => _prayerLogic.dstEnabled = val);
+                        setState(() {
+                          _prayerLogic.dstEnabled = val;
+                        });
                         _prayerLogic.saveCalculationSettings();
                       },
                     ),

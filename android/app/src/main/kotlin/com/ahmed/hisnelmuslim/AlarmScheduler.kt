@@ -23,6 +23,11 @@ import android.os.Build
 object AlarmScheduler {
     const val REQUEST_CHALLENGE = 9001
 
+    /** Home-screen widget + persistent-notification refresh tick. */
+    const val REQUEST_WIDGET_REFRESH = 9201
+    const val ACTION_REFRESH_WIDGETS =
+        "com.ahmed.hisnelmuslim.ACTION_REFRESH_WIDGETS"
+
     /** Stable alarm kinds. Codes are part of the PendingIntent identity — never reuse. */
     enum class AlarmKind(val requestCode: Int, val action: String) {
         FAJR_CHALLENGE(9001, PrayerAlarmReceiver.ACTION_FAJR_CHALLENGE),
@@ -234,6 +239,22 @@ object AlarmScheduler {
         scheduleWakeUpKind(context, AlarmKind.FAJR_EXTRA_2, triggerAtMillis,
             "fajrextra2_timestamp", "flutter.fajrExtra2Enabled")
 
+    /**
+     * Snooze chain link: after an extra fires unsolved, re-ring in X minutes
+     * on the alternate slot, until the challenge is solved (Dart disarms on
+     * solve by cancelling both slots + clearing `fajrSnoozeArmed`). Reads the
+     * live flags at fire time so a mid-chain disable/solve stops the chain.
+     */
+    fun chainFajrSnooze(context: Context, next: AlarmKind, prefKey: String): Boolean {
+        val flutter = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        if (!flutter.getBoolean("flutter.fajrSnoozeEnabled", false)) return false
+        if (!flutter.getBoolean("flutter.fajrSnoozeArmed", false)) return false
+        val minutes = flutter.getInt("flutter.fajrSnoozeMinutes", 10).coerceIn(1, 60)
+        return scheduleWakeUpKind(context, next,
+            System.currentTimeMillis() + minutes * 60_000L,
+            prefKey, "flutter.fajrSnoozeEnabled")
+    }
+
     /** Bedtime reminder: exact clock time or Fajr-relative. Lower priority. */
     fun scheduleBedtime(context: Context, triggerAtMillis: Long): Boolean {
         if (triggerAtMillis <= System.currentTimeMillis() + 30_000) return false
@@ -251,10 +272,27 @@ object AlarmScheduler {
         return true
     }
 
+    /** True when the user picked the real sound alarm for pre-prayer
+     * (instead of the default quiet notification). Reads the Flutter pref
+     * `prePrayerMode` ('quiet' default | 'alarm'), mirrored from Dart. */
+    private fun isPrePrayerAlarmMode(context: Context): Boolean {
+        return try {
+            context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                .getString("flutter.prePrayerMode", "quiet") == "alarm"
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     /**
-     * Pre/post prayer reminders (informational, exact-while-idle). Each is a
-     * single "next occurrence" alarm carrying the prayer name; Dart recomputes
-     * and re-arms after every prayer-time refresh, cancel-before-schedule.
+     * Pre/post prayer reminders. Each is a single "next occurrence" alarm
+     * carrying the prayer name; Dart recomputes and re-arms after every
+     * prayer-time refresh, cancel-before-schedule.
+     *
+     * Pre-prayer has two styles (user chooser, quiet is default):
+     * - quiet: informational `setExactAndAllowWhileIdle` + silent notification.
+     * - alarm: real wake-up `setAlarmClock` (Doze-proof, shown in clock UI);
+     *   the receiver then plays [AlarmSound] with a full-screen intent.
      */
     fun schedulePrePrayer(context: Context, prayerName: String, triggerAtMillis: Long): Boolean {
         if (triggerAtMillis <= System.currentTimeMillis() + 30_000) return false
@@ -268,7 +306,14 @@ object AlarmScheduler {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        alarmManager(context).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
+        if (isPrePrayerAlarmMode(context)) {
+            alarmManager(context).setAlarmClock(
+                AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent(context, AlarmKind.PRE_PRAYER.requestCode)),
+                pi
+            )
+        } else {
+            alarmManager(context).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
+        }
         prefs(context).edit()
             .putLong("preprayer_timestamp", triggerAtMillis)
             .putString("preprayer_name", prayerName)
@@ -344,6 +389,79 @@ object AlarmScheduler {
             .remove("postprayer_name").apply()
     }
 
+    /**
+     * Widget/notification refresh tick at [triggerAtMillis] (normally the next
+     * prayer timestamp). Battery-efficient: ~5-6 alarms/day, only around
+     * prayer transitions where the cached countdown target expires. The
+     * per-second ticking itself is launcher/SystemUI Chronometers — no wakeups.
+     *
+     * Uses exact-while-idle when permitted (Doze-proof transitions), else a
+     * plain allow-while-idle alarm as best effort. Cancel-before-schedule, so
+     * re-arming never duplicates.
+     */
+    fun scheduleWidgetRefresh(context: Context, triggerAtMillis: Long): Boolean {
+        if (triggerAtMillis <= System.currentTimeMillis() + 10_000) return false
+        val am = alarmManager(context)
+        // Cancel any previous tick first.
+        try {
+            val old = PendingIntent.getBroadcast(
+                context, REQUEST_WIDGET_REFRESH,
+                Intent(context, WidgetRefreshReceiver::class.java).apply {
+                    action = ACTION_REFRESH_WIDGETS
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            am.cancel(old)
+            old.cancel()
+        } catch (_: Exception) {
+        }
+        val pi = PendingIntent.getBroadcast(
+            context, REQUEST_WIDGET_REFRESH,
+            Intent(context, WidgetRefreshReceiver::class.java).apply {
+                action = ACTION_REFRESH_WIDGETS
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        try {
+            if (canScheduleExact(context)) {
+                am.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP, triggerAtMillis, pi
+                )
+            } else {
+                am.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP, triggerAtMillis, pi
+                )
+            }
+        } catch (_: SecurityException) {
+            // Exact permission revoked mid-call: fall back to inexact.
+            try {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
+            } catch (_: Exception) {
+                return false
+            }
+        } catch (_: Exception) {
+            return false
+        }
+        prefs(context).edit().putLong("widget_refresh_ts", triggerAtMillis).apply()
+        return true
+    }
+
+    fun cancelWidgetRefresh(context: Context) {
+        try {
+            val pi = PendingIntent.getBroadcast(
+                context, REQUEST_WIDGET_REFRESH,
+                Intent(context, WidgetRefreshReceiver::class.java).apply {
+                    action = ACTION_REFRESH_WIDGETS
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            alarmManager(context).cancel(pi)
+            pi.cancel()
+        } catch (_: Exception) {
+        }
+        prefs(context).edit().remove("widget_refresh_ts").apply()
+    }
+
     fun cancelAll(context: Context) {
         cancelChallenge(context)
         cancelSuhoor(context)
@@ -357,6 +475,9 @@ object AlarmScheduler {
         for ((name, code) in prayerRequestCodes) {
             cancel(context, code, PrayerAlarmReceiver.ACTION_PRAYER, name)
         }
+        // NOTE: widget-refresh is intentionally NOT cancelled here. It is the
+        // transition tick that keeps widgets/notification accurate while the
+        // app is dead; callers re-arm it right after via scheduleWidgetRefresh.
     }
 
     /** Human-readable diagnostics for the Advanced → Diagnostics screen. */
@@ -400,6 +521,18 @@ object AlarmScheduler {
         if (targetTime > now + 30_000 && targetName.isNotEmpty()) {
             schedulePrayer(context, targetName, targetTime)
         }
+        // Transition tick for widgets + persistent notification: survives
+        // process death (AlarmManager), re-armed on every boot/tz change.
+        // Independent of the ayat toggle — widgets must advance even when the
+        // prayer overlay is disabled.
+        if (targetTime > now + 10_000) {
+            scheduleWidgetRefresh(context, targetTime)
+        } else {
+            // Target expired with no future data: fall back to the persisted
+            // widget-refresh ts (if still future) so a stale reboot still ticks.
+            val wr = prefs.getLong("widget_refresh_ts", 0)
+            if (wr > now + 10_000) scheduleWidgetRefresh(context, wr)
+        }
         // Additional wake-up alarms: only when their own toggle is still on.
         if (flutterPrefs.getBoolean("flutter.suhoorAlarmEnabled", false)) {
             val ts = prefs.getLong("suhoor_timestamp", 0)
@@ -413,13 +546,15 @@ object AlarmScheduler {
             val ts = prefs.getLong("tahajjud_timestamp", 0)
             if (ts > now + 30_000) scheduleTahajjud(context, ts)
         }
-        if (flutterPrefs.getBoolean("flutter.fajrExtra1Enabled", false)) {
-            val ts = prefs.getLong("fajrextra1_timestamp", 0)
-            if (ts > now + 30_000) scheduleFajrExtra1(context, ts)
-        }
-        if (flutterPrefs.getBoolean("flutter.fajrExtra2Enabled", false)) {
-            val ts = prefs.getLong("fajrextra2_timestamp", 0)
-            if (ts > now + 30_000) scheduleFajrExtra2(context, ts)
+        // Snooze chain: restore whichever slot holds a future timestamp,
+        // but only while the chain is still enabled + armed (solving or
+        // disabling clears the armed flag so reboot never resurrects it).
+        if (flutterPrefs.getBoolean("flutter.fajrSnoozeEnabled", false) &&
+            flutterPrefs.getBoolean("flutter.fajrSnoozeArmed", false)) {
+            val ts1 = prefs.getLong("fajrextra1_timestamp", 0)
+            if (ts1 > now + 30_000) scheduleFajrExtra1(context, ts1)
+            val ts2 = prefs.getLong("fajrextra2_timestamp", 0)
+            if (ts2 > now + 30_000) scheduleFajrExtra2(context, ts2)
         }
         if (flutterPrefs.getBoolean("flutter.bedtimeAlarmEnabled", false)) {
             val ts = prefs.getLong("bedtime_timestamp", 0)

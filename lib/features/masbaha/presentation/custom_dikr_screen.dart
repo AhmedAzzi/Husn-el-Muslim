@@ -1100,7 +1100,6 @@ class _DikrCounterScreenState extends State<DikrCounterScreen> {
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
-                          // Image.asset('assets/sabha.png', height: 60),
                           Padding(
                             padding: const EdgeInsets.only(top: 5),
                             child: Text(

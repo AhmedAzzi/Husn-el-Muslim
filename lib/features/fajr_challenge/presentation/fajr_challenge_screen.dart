@@ -109,7 +109,10 @@ class _FajrChallengeScreenState extends State<FajrChallengeScreen>
         ..start();
       setState(() => _isLoading = false);
     } else if (_mode == engine.ChallengeType.memory) {
-      _mem = engine.MemoryChallenge(pairs: 4, difficulty: diff)..start();
+      _mem = engine.MemoryChallenge(
+          pairs: engine.memoryPairsForDifficulty(diff),
+          difficulty: diff)
+        ..start();
       setState(() => _isLoading = false);
     } else if (_mode == engine.ChallengeType.shake) {
       _shake = engine.ShakeChallenge(difficulty: diff)..start();
@@ -844,27 +847,35 @@ class _FajrChallengeScreenState extends State<FajrChallengeScreen>
                     borderRadius: BorderRadius.circular(16)),
                 child: Column(
                   children: [
-                    Text(m.current!.prompt,
+                    // Equation stays LTR even in the RTL UI so operands
+                    // never reorder around the Arabic question mark.
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(m.current!.prompt,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: 34,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87)),
+                    ),
+                    const SizedBox(height: 24),
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: TextField(
+                        controller: _mathController,
+                        keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                            fontSize: 34,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black87)),
-                    const SizedBox(height: 24),
-                    TextField(
-                      controller: _mathController,
-                      keyboardType: TextInputType.number,
-                      textAlign: TextAlign.center,
-                      style:
-                          const TextStyle(fontSize: 22, color: Colors.black),
-                      decoration: InputDecoration(
-                        hintText: loc.chMathHint,
-                        border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                        filled: true,
-                        fillColor: Colors.grey.shade100,
+                            fontSize: 22, color: Colors.black),
+                        decoration: InputDecoration(
+                          hintText: loc.chMathHint,
+                          border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                          filled: true,
+                          fillColor: Colors.grey.shade100,
+                        ),
+                        onSubmitted: (_) => _checkMathAnswer(),
                       ),
-                      onSubmitted: (_) => _checkMathAnswer(),
                     ),
                     const SizedBox(height: 16),
                     SizedBox(
@@ -891,7 +902,9 @@ class _FajrChallengeScreenState extends State<FajrChallengeScreen>
     );
   }
 
-  static const _memoryFaces = ['🌙', '⭐', '🕌', '📿'];
+  // One face per pair (hard = 8 pairs); indexed modulo the length so a
+  // future pair-count bump can never index out of range.
+  static const _memoryFaces = ['🌙', '⭐', '🕌', '📿', '🕋', '🤲', '📖', '🌟'];
 
   Widget _buildMemory() {
     final loc = AppLocalizations.of(context)!;
@@ -901,53 +914,73 @@ class _FajrChallengeScreenState extends State<FajrChallengeScreen>
           child: Text(loc.chLoadError,
               style: const TextStyle(color: Colors.white)));
     }
+    // No-scroll layout: compact header + a grid that sizes its tiles to
+    // fill exactly the remaining space (aspect ratio computed from the
+    // available box), so every difficulty fits on screen at once.
     return SafeArea(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            children: [
-              const Icon(Icons.grid_view_rounded,
-                  size: 64, color: Colors.white),
-              const SizedBox(height: 24),
-              Text(loc.chMemoryTitle,
-                  style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white)),
-              const SizedBox(height: 8),
-              Text(loc.chMemorySubtitle,
-                  style:
-                      const TextStyle(fontSize: 16, color: Colors.white70)),
-              const SizedBox(height: 16),
-              Text(loc.chMatched(m.completedCount, m.targetCount),
-                  style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.amber)),
-              const SizedBox(height: 8),
-              LinearProgressIndicator(
-                  value: m.progress,
-                  backgroundColor: Colors.white24,
-                  color: Colors.amber),
-              const SizedBox(height: 24),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate:
-                    const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 4,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                ),
-                itemCount: m.tiles.length,
-                itemBuilder: (context, i) {
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          children: [
+            const Icon(Icons.grid_view_rounded,
+                size: 56, color: Colors.white),
+            const SizedBox(height: 12),
+            Text(loc.chMemoryTitle,
+                style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white)),
+            const SizedBox(height: 4),
+            Text(loc.chMemorySubtitle(m.targetCount),
+                style:
+                    const TextStyle(fontSize: 15, color: Colors.white70)),
+            const SizedBox(height: 10),
+            Text(loc.chMatched(m.completedCount, m.targetCount),
+                style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.amber)),
+            const SizedBox(height: 6),
+            LinearProgressIndicator(
+                value: m.progress,
+                backgroundColor: Colors.white24,
+                color: Colors.amber),
+            const SizedBox(height: 16),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // Fewer pairs → fewer columns (always 4 rows) so tiles
+                  // stay big and fill the screen: 8 tiles → 2 cols,
+                  // 12 → 3 cols, 16 → 4 cols.
+                  final columns =
+                      m.pairs <= 4 ? 2 : m.pairs <= 6 ? 3 : 4;
+                  const gap = 12.0;
+                  final rows = (m.tiles.length / columns).ceil();
+                  final tileW =
+                      (constraints.maxWidth - (columns - 1) * gap) /
+                          columns;
+                  final tileH =
+                      (constraints.maxHeight - (rows - 1) * gap) / rows;
+                  return GridView.builder(
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      mainAxisSpacing: gap,
+                      crossAxisSpacing: gap,
+                      childAspectRatio:
+                          tileH > 0 ? tileW / tileH : 1.0,
+                    ),
+                    itemCount: m.tiles.length,
+                    itemBuilder: (context, i) {
                   final matched = m.matched.contains(i);
                   final shown = matched || _revealed.contains(i);
+                  final face =
+                      _memoryFaces[m.tiles[i] % _memoryFaces.length];
                   return Semantics(
                     button: true,
                     label: shown
-                        ? loc.chCardShown(_memoryFaces[m.tiles[i]])
+                        ? loc.chCardShown(face)
                         : loc.chCardHidden(i + 1),
                     child: GestureDetector(
                       onTap: () => _onMemoryFlip(i),
@@ -968,9 +1001,15 @@ class _FajrChallengeScreenState extends State<FajrChallengeScreen>
                         ),
                         child: Center(
                           child: Text(
-                            shown ? _memoryFaces[m.tiles[i]] : '؟',
+                            shown ? face : '؟',
                             style: TextStyle(
-                                fontSize: 32,
+                                // Bigger tiles get a bigger glyph so the
+                                // face fills the tile at every difficulty.
+                                fontSize: m.pairs <= 4
+                                    ? 44
+                                    : m.pairs <= 6
+                                        ? 36
+                                        : 32,
                                 color: shown
                                     ? Colors.black87
                                     : Colors.white70),
@@ -980,12 +1019,14 @@ class _FajrChallengeScreenState extends State<FajrChallengeScreen>
                     ),
                   );
                 },
+              );
+                },
               ),
+            ),
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 
   Widget _buildShake() {

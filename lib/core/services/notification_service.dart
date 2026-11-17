@@ -45,6 +45,8 @@ class NotificationService {
       NotificationIds.eveningAdhkarPayload => 'أذكار المساء',
       NotificationIds.wakeupAdhkarPayload => 'أذكار الاستيقاظ من النوم',
       NotificationIds.sleepAdhkarPayload => 'أذكار النوم',
+      NotificationIds.afterPrayerAdhkarPayload =>
+        'الأذكار بعد السلام من الصلاة',
       _ => '',
     };
 
@@ -115,7 +117,8 @@ class NotificationService {
           } else if (response.payload == NotificationIds.morningAdhkarPayload ||
               response.payload == NotificationIds.eveningAdhkarPayload ||
               response.payload == NotificationIds.wakeupAdhkarPayload ||
-              response.payload == NotificationIds.sleepAdhkarPayload) {
+              response.payload == NotificationIds.sleepAdhkarPayload ||
+              response.payload == NotificationIds.afterPrayerAdhkarPayload) {
             handleAdhkarNotification(response.payload!);
           }
         }

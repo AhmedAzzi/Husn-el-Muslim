@@ -48,20 +48,23 @@ class _StartAyahPickerScreenState extends State<StartAyahPickerScreen> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: HusnAppBar.back(title: l.t('choose_start')),
-        body: Column(
-          children: [
-            Expanded(
-              child: _selectedSurah == -1 ? _surahList(dark) : _ayahList(dark),
-            ),
-            if (_selectedSurah != -1)
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: _selectedCard(ctl, l),
+      child: SafeArea(
+        child: Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          appBar: HusnAppBar.back(title: l.t('choose_start')),
+          body: Column(
+            children: [
+              Expanded(
+                child:
+                    _selectedSurah == -1 ? _surahList(dark) : _ayahList(dark),
               ),
-          ],
+              if (_selectedSurah != -1)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: _selectedCard(ctl, l),
+                ),
+            ],
+          ),
         ),
       ),
     );

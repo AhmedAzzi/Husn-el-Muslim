@@ -70,6 +70,14 @@ class PrayerTimeService : Service() {
     override fun onCreate() {
         super.onCreate()
         loadData()
+        // Keep the Khatma unlock gate armed while this (long-lived) service
+        // process is alive. MainActivity registers the same receiver; this
+        // covers starts that never touch the activity (boot, alarm-triggered
+        // starts). Idempotent — safe to call from both.
+        try {
+            ScreenUnlockReceiver.register(this)
+        } catch (_: Exception) {
+        }
     }
 
     override fun onBind(intent: Intent): IBinder? = null
@@ -135,7 +143,7 @@ class PrayerTimeService : Service() {
 
             val incomingList = it.getStringArrayListExtra("dhikr_list")
             if (incomingList != null) {
-                dhikr.adhkar = ArrayList(incomingList)
+                dhikr.setAdhkar(incomingList)
             }
 
             saveData()
@@ -177,13 +185,24 @@ class PrayerTimeService : Service() {
         }
     }
 
+    /**
+     * Maintenance tick — NOT the countdown driver anymore.
+     *
+     * The visible countdown ticks in SystemUI via the notification Chronometer
+     * (see buildNotification/bindCountdown) and the widget Chronometers, so no
+     * per-second wakeups are needed. This 30s tick only handles transitions
+     * that need process work: prayer roll-forward, challenge/prayer fallback
+     * triggers (60s grace window — a 30s tick still catches them), dhikr
+     * heartbeat, and the 30s widget re-render. 30s keeps the "الآن" window and
+     * transitions accurate while cutting wakeups ~30x vs the old 1s loop.
+     */
     private fun startUpdatingNotification() {
         handler?.removeCallbacksAndMessages(null)
         handler = Handler(Looper.getMainLooper())
         runnable = object : Runnable {
             override fun run() {
                 updateNotification()
-                handler?.postDelayed(this, 1000L)
+                handler?.postDelayed(this, 30_000L)
             }
         }
         handler?.post(runnable!!)
@@ -267,30 +286,21 @@ class PrayerTimeService : Service() {
             saveData() // persist the roll-forward so BootReceiver can reschedule the new target
         }
 
-        val remainingTimeText = when {
-            diff > 0 -> {
-                val hours = diff / 3600000
-                val minutes = (diff / 60000) % 60
-                val seconds = (diff / 1000) % 60
-                String.format("%02d:%02d:%02d", hours, minutes, seconds)
-            }
-            diff > -60000 -> "الآن"
-            else -> ""
-        }
-
-        val remainingWithComma = if (remainingTimeText.isNotEmpty()) "  - $remainingTimeText" else ""
-        // Diff: the 1s countdown text changes every second while active, so a
-        // live countdown still reposts every second (same visible accuracy).
-        // Stable states ("الآن" window, expired "", same hijri/prayer/mode)
-        // skip the RemoteViews rebuild + startForeground IPC entirely.
+        // The visible countdown is a SystemUI Chronometer (base =
+        // elapsedRealtime()+diff), so per-second text is NOT part of the
+        // repost key: repost only when the target/content changes. The
+        // Chronometer keeps ticking between these 30s maintenance posts, and
+        // after process death / Doze without any post at all.
         val uiMode = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
-        val postKey = "$hijriDate|$prayerInfoOriginal|$remainingWithComma|$uiMode|$notificationMode"
+        val postKey = "$hijriDate|$prayerInfoOriginal|$targetTimestamp|$uiMode|$notificationMode"
         if (!needsRepost && postKey == lastPostedKey) {
+            // Still need startForeground at least once per service start;
+            // needsRepost covers that (set in onStartCommand).
             return
         }
         needsRepost = false
         lastPostedKey = postKey
-        val notification = buildNotification(prayerInfoOriginal, remainingWithComma)
+        val notification = buildNotification(prayerInfoOriginal, targetTimestamp)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
@@ -299,7 +309,20 @@ class PrayerTimeService : Service() {
         }
     }
 
-    private fun buildNotification(prayerInfo: String, remainingTime: String): Notification {
+    private fun bindCountdown(views: RemoteViews, targetTs: Long) {
+        val diff = targetTs - System.currentTimeMillis()
+        if (diff > 0 && Build.VERSION.SDK_INT >= 24) {
+            val base = android.os.SystemClock.elapsedRealtime() + diff
+            views.setChronometer(R.id.remaining_time, base, "  - %s", true)
+            views.setChronometerCountDown(R.id.remaining_time, true)
+        } else if (diff > -60_000L) {
+            views.setTextViewText(R.id.remaining_time, "  - الآن")
+        } else {
+            views.setTextViewText(R.id.remaining_time, "")
+        }
+    }
+
+    private fun buildNotification(prayerInfo: String, targetTs: Long): Notification {
         // Cached: both intents are static (same action/extras every post), so
         // reuse them instead of a Binder round-trip per notification rebuild.
         // Invalidated in onStartCommand whenever new extras arrive.
@@ -331,14 +354,14 @@ class PrayerTimeService : Service() {
         val collapsedView = RemoteViews(packageName, R.layout.notification_prayer_times).apply {
             setTextViewText(R.id.hijri_date, hijriDate)
             setTextViewText(R.id.prayer_info, prayerInfo)
-            setTextViewText(R.id.remaining_time, remainingTime)
+            bindCountdown(this, targetTs)
             setViewVisibility(R.id.button_row, android.view.View.GONE)
         }
 
         val expandedView = RemoteViews(packageName, R.layout.notification_prayer_times).apply {
             setTextViewText(R.id.hijri_date, hijriDate)
             setTextViewText(R.id.prayer_info, prayerInfo)
-            setTextViewText(R.id.remaining_time, remainingTime)
+            bindCountdown(this, targetTs)
             setViewVisibility(R.id.button_row, android.view.View.VISIBLE)
             setOnClickPendingIntent(R.id.open_app_button, openAppPendingIntent)
             setOnClickPendingIntent(R.id.refresh_gps_button, refreshGpsPendingIntent)
@@ -527,6 +550,8 @@ class PrayerTimeService : Service() {
             putInt("dhikr_interval", dhikr.intervalMinutes)
             putLong("last_dhikr_timestamp", dhikr.lastTimestamp)
             putStringSet("dhikr_list", dhikr.adhkar.toSet())
+            putInt("dhikr_cursor", dhikr.dhikrCursor)
+            putString("dhikr_order", dhikr.dhikrOrder.joinToString(","))
             apply()
         }
     }
@@ -547,11 +572,41 @@ class PrayerTimeService : Service() {
         dhikr.intervalMinutes = prefs.getInt("dhikr_interval", 15)
         dhikr.lastTimestamp = prefs.getLong("last_dhikr_timestamp", 0)
         val savedList: Set<String>? = prefs.getStringSet("dhikr_list", null)
-        if (savedList != null) dhikr.adhkar = ArrayList(savedList.toList())
+        if (savedList != null) {
+            dhikr.adhkar = ArrayList(savedList.toList())
+            // Restore the shuffle-bag rotation; reshuffle when the saved
+            // order no longer matches the list (upgrade / content change).
+            try {
+                val raw = prefs.getString("dhikr_order", "") ?: ""
+                val order = raw.split(",").mapNotNull { it.toIntOrNull() }
+                    .filter { it in dhikr.adhkar.indices }
+                val cursor = prefs.getInt("dhikr_cursor", 0)
+                if (order.size == dhikr.adhkar.size &&
+                    order.toSet().size == dhikr.adhkar.size) {
+                    dhikr.dhikrOrder = ArrayList(order)
+                    dhikr.dhikrCursor = cursor.coerceIn(0, order.size)
+                } else {
+                    dhikr.setAdhkar(dhikr.adhkar)
+                }
+            } catch (_: Exception) {
+                dhikr.setAdhkar(dhikr.adhkar)
+            }
+        }
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
+        // Swipe-from-Recents kills this process (and the 30s maintenance
+        // tick). The visible countdowns do NOT freeze: notification + widget
+        // Chronometers keep ticking in SystemUI/launcher, and the
+        // AlarmManager transition tick below re-renders them at the next
+        // prayer even if the service is never restarted by the OEM.
+        try {
+            if (targetTimestamp > System.currentTimeMillis() + 10_000) {
+                AlarmScheduler.scheduleWidgetRefresh(this, targetTimestamp)
+            }
+        } catch (_: Exception) {
+        }
     }
 
     override fun onDestroy() {

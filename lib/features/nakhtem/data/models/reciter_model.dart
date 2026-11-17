@@ -126,6 +126,13 @@ class Reciter {
 /// stable per-ayah URLs; the base host is centralized below so a single
 /// configuration can switch providers without touching the UI.
 class ReciterCatalog {
+  /// Default reciter for the khatma experience (Yassin Al-Jazaery, Warsh).
+  /// Single source of truth — [NakhtemSettings] and
+  /// [NakhtemSettingsController] fall back to this when no reciter was
+  /// ever chosen.
+  static const String defaultKhatmaReciterId =
+      'warsh/warsh_yassin_al_jazaery_64kbps';
+
   static const String everyAyahBase = 'https://everyayah.com/data/';
 
   /// Independent mirror of the same everyayah folder layout

@@ -19,7 +19,6 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
   bool _vibrationEnabled = true;
   bool _darkModeEnabled = true;
   String _selectedHomeScreen = 'azkar';
-  String _appLanguage = 'ar';
 
   @override
   void initState() {
@@ -35,7 +34,6 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
       _vibrationEnabled = prefs.getBool('vibration_enabled') ?? true;
       _darkModeEnabled = prefs.getBool('dark_mode') ?? true;
       _selectedHomeScreen = prefs.getString('home_screen') ?? 'azkar';
-      _appLanguage = prefs.getString('app_language') ?? 'ar';
     });
   }
 
@@ -137,15 +135,6 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
     snack(loc.stHomeSet);
   }
 
-  Future<void> _setLanguage(String value) async {
-    final prefs = SharedPrefsCache.instance;
-    await prefs.setString('app_language', value);
-    setState(() {
-      _appLanguage = value;
-    });
-    Get.updateLocale(Locale(value));
-  }
-
   void _showHomeScreenPicker() {
     final loc = AppLocalizations.of(context)!;
     AppSheets.show(
@@ -170,46 +159,12 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
       ),
     );
   }
-  void _showLanguagePicker() {
-    final loc = AppLocalizations.of(context)!;
-    final langs = [
-      ('ar', loc.langArabic, loc.stLangArSub, Icons.language_rounded),
-      ('en', loc.langEnglish, loc.stLangEnSub, Icons.language_outlined),
-      ('fr', loc.langFrench, loc.stLangFrSub, Icons.translate_rounded),
-    ];
-    AppSheets.show(
-      context,
-      title: loc.stLanguagePicker,
-      subtitle: loc.stLanguagePickerSub,
-      child: Column(
-        children: langs.map((l) {
-          final isSelected = _appLanguage == l.$1;
-          return SettingsWidgets.buildPickerOption(
-            context: context,
-            title: l.$2,
-            subtitle: l.$3,
-            icon: l.$4,
-            isSelected: isSelected,
-            onTap: () {
-              Get.back();
-              _setLanguage(l.$1);
-            },
-          );
-        }).toList(),
-      ),
-    );
-  }
   // --- Dialogs & Bottom Sheets ---
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final homeScreenTitle =
         homeScreenMeta(loc)[_selectedHomeScreen]?.title ?? loc.navAdhkar;
-    final languageTitle = switch (_appLanguage) {
-      'en' => loc.langEnglish,
-      'fr' => loc.langFrench,
-      _ => loc.langArabic,
-    };
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -255,16 +210,6 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
                       iconColor: const Color(0xFF3B82F6),
                       valueBadge: homeScreenTitle,
                       onTap: _showHomeScreenPicker,
-                    ),
-                    SettingsWidgets.buildDivider(context),
-                    SettingsWidgets.buildValueTile(
-                      context: context,
-                      title: loc.stLanguageTitle,
-                      subtitle: loc.settingsLanguageSubtitle,
-                      icon: Icons.translate_rounded,
-                      iconColor: const Color(0xFF10B981),
-                      valueBadge: languageTitle,
-                      onTap: _showLanguagePicker,
                     ),
                   ],
                 ), // Section 2: Interaction & Misbaha

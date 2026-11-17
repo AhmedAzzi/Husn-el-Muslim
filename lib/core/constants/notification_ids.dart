@@ -31,6 +31,10 @@ class NotificationIds {
   /// Payload identifying the sleep adhkar notification tap.
   static const String sleepAdhkarPayload = 'Sleep_Adhkar';
 
+  /// Payload identifying the after-prayer adhkar notification tap
+  /// (الأذكار بعد السلام من الصلاة), opened from the post-prayer alarm.
+  static const String afterPrayerAdhkarPayload = 'AfterPrayer_Adhkar';
+
   /// Payload identifying the Friday Surah Al-Kahf notification tap.
   static const String fridayKahfPayload = 'Friday_Kahf';
 

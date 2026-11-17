@@ -6,8 +6,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_ar.dart';
-import 'app_localizations_en.dart';
-import 'app_localizations_fr.dart';
 
 // ignore_for_file: type=lint
 
@@ -94,11 +92,7 @@ abstract class AppLocalizations {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('ar'),
-    Locale('en'),
-    Locale('fr')
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('ar')];
 
   /// No description provided for @appTitle.
   ///
@@ -262,6 +256,42 @@ abstract class AppLocalizations {
   /// **'البوصلة غير متاحة على هذا الجهاز — اتجاه القبلة محسوب أدناه بدون بوصلة حية'**
   String get qiblaNoSensor;
 
+  /// No description provided for @qiblaSignalGood.
+  ///
+  /// In ar, this message translates to:
+  /// **'إشارة البوصلة جيدة'**
+  String get qiblaSignalGood;
+
+  /// No description provided for @qiblaSignalFair.
+  ///
+  /// In ar, this message translates to:
+  /// **'إشارة متوسطة — أبعد الهاتف عن الأجسام المعدنية'**
+  String get qiblaSignalFair;
+
+  /// No description provided for @qiblaSignalPoor.
+  ///
+  /// In ar, this message translates to:
+  /// **'تداخل مغناطيسي قوي — حرّك الهاتف على شكل 8 بعيداً عن المعادن'**
+  String get qiblaSignalPoor;
+
+  /// No description provided for @qiblaSourceGps.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموقع الحالي (GPS)'**
+  String get qiblaSourceGps;
+
+  /// No description provided for @qiblaSourceSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقع الصلاة المحفوظ'**
+  String get qiblaSourceSaved;
+
+  /// No description provided for @qiblaOpenMap.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح الاتجاه إلى الكعبة'**
+  String get qiblaOpenMap;
+
   /// No description provided for @awakeTitle.
   ///
   /// In ar, this message translates to:
@@ -297,36 +327,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'متابعة'**
   String get continueBtn;
-
-  /// No description provided for @settingsLanguage.
-  ///
-  /// In ar, this message translates to:
-  /// **'اللغة'**
-  String get settingsLanguage;
-
-  /// No description provided for @settingsLanguageSubtitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'لغة واجهة التطبيق'**
-  String get settingsLanguageSubtitle;
-
-  /// No description provided for @langArabic.
-  ///
-  /// In ar, this message translates to:
-  /// **'العربية'**
-  String get langArabic;
-
-  /// No description provided for @langEnglish.
-  ///
-  /// In ar, this message translates to:
-  /// **'English'**
-  String get langEnglish;
-
-  /// No description provided for @langFrench.
-  ///
-  /// In ar, this message translates to:
-  /// **'Français'**
-  String get langFrench;
 
   /// No description provided for @diagTitle.
   ///
@@ -571,8 +571,8 @@ abstract class AppLocalizations {
   /// No description provided for @chMemorySubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'اقلب البطاقات وطابق الأزواج الأربعة'**
-  String get chMemorySubtitle;
+  /// **'اقلب البطاقات وطابق {count, plural, one {{count} زوج} two {{count} زوجان} other {{count} أزواج}}'**
+  String chMemorySubtitle(int count);
 
   /// No description provided for @chMatched.
   ///
@@ -723,6 +723,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'{count, plural, one {{count} دقيقة} two {{count} دقيقتان} other {{count} دقائق}}'**
   String sheetMinutes(int count);
+
+  /// No description provided for @sheetHours.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, one {{count} ساعة} two {{count} ساعتان} other {{count} ساعات}}'**
+  String sheetHours(int count);
+
+  /// No description provided for @sheetHoursMinutes.
+  ///
+  /// In ar, this message translates to:
+  /// **'{hours} و {minutes}'**
+  String sheetHoursMinutes(String hours, String minutes);
 
   /// No description provided for @sheetQuestionCount.
   ///
@@ -1054,6 +1066,12 @@ abstract class AppLocalizations {
   /// **'اختيار ملف صوتي'**
   String get nsPickAudio;
 
+  /// No description provided for @nsPickAudioFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر فتح اختيار الملفات — تأكد من وجود متصفح ملفات على الجهاز'**
+  String get nsPickAudioFailed;
+
   /// No description provided for @nsChangeAudio.
   ///
   /// In ar, this message translates to:
@@ -1180,6 +1198,18 @@ abstract class AppLocalizations {
   /// **'إعادة تحدي الفجر بعد الفجر (+دقائق)'**
   String get nsFajrExtraSub;
 
+  /// No description provided for @nsSnoozeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'غفوة'**
+  String get nsSnoozeTitle;
+
+  /// No description provided for @nsSnoozeRepeat.
+  ///
+  /// In ar, this message translates to:
+  /// **'يتكرر حتى الاستيقاظ'**
+  String get nsSnoozeRepeat;
+
   /// No description provided for @nsPreviewTry.
   ///
   /// In ar, this message translates to:
@@ -1239,6 +1269,30 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تنبيه هادئ قبل كل صلاة مختارة'**
   String get nsPrePrayerSub;
+
+  /// No description provided for @nsPrePrayerQuiet.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنبيه هادئ'**
+  String get nsPrePrayerQuiet;
+
+  /// No description provided for @nsPrePrayerQuietSub.
+  ///
+  /// In ar, this message translates to:
+  /// **'إشعار صامت فقط'**
+  String get nsPrePrayerQuietSub;
+
+  /// No description provided for @nsPrePrayerAlarm.
+  ///
+  /// In ar, this message translates to:
+  /// **'منبه صوتي'**
+  String get nsPrePrayerAlarm;
+
+  /// No description provided for @nsPrePrayerAlarmSub.
+  ///
+  /// In ar, this message translates to:
+  /// **'منبه مسموع مع صوت'**
+  String get nsPrePrayerAlarmSub;
 
   /// No description provided for @nsBeforePrayerBy.
   ///
@@ -2032,42 +2086,6 @@ abstract class AppLocalizations {
   /// **'تم تعيين الصفحة الرئيسية (تُطبق عند إعادة الفتح)'**
   String get stHomeSet;
 
-  /// No description provided for @stLanguageTitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'اللغة / Language'**
-  String get stLanguageTitle;
-
-  /// No description provided for @stLanguagePicker.
-  ///
-  /// In ar, this message translates to:
-  /// **'اللغة / Language / Langue'**
-  String get stLanguagePicker;
-
-  /// No description provided for @stLanguagePickerSub.
-  ///
-  /// In ar, this message translates to:
-  /// **'اختر لغة واجهة التطبيق'**
-  String get stLanguagePickerSub;
-
-  /// No description provided for @stLangArSub.
-  ///
-  /// In ar, this message translates to:
-  /// **'لغة الواجهة الافتراضية'**
-  String get stLangArSub;
-
-  /// No description provided for @stLangEnSub.
-  ///
-  /// In ar, this message translates to:
-  /// **'Application language'**
-  String get stLangEnSub;
-
-  /// No description provided for @stLangFrSub.
-  ///
-  /// In ar, this message translates to:
-  /// **'Langue de l\'interface'**
-  String get stLangFrSub;
-
   /// No description provided for @stInteraction.
   ///
   /// In ar, this message translates to:
@@ -2653,7 +2671,7 @@ abstract class AppLocalizations {
   /// No description provided for @stOpenMapChoose.
   ///
   /// In ar, this message translates to:
-  /// **'انقر لفتح الخريطة واختيار مسجدك'**
+  /// **'انقر لاختيار مسجدك من القائمة'**
   String get stOpenMapChoose;
 
   /// No description provided for @stCityChange.
@@ -2673,6 +2691,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'اختيار مسجد'**
   String get stChooseMosque;
+
+  /// No description provided for @stMosquePickerSub.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقرب المساجد إلى موقعك مرتبة حسب المسافة'**
+  String get stMosquePickerSub;
+
+  /// No description provided for @stMosquePickerEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تحميل قائمة المساجد — تحقق من الاتصال بالإنترنت ثم أعد المحاولة'**
+  String get stMosquePickerEmpty;
 
   /// No description provided for @stMosqueBadge.
   ///
@@ -3085,7 +3115,7 @@ abstract class AppLocalizations {
   /// No description provided for @nsSleepAdhkarSub.
   ///
   /// In ar, this message translates to:
-  /// **'تذكير مبارك بأذكار النوم قبل موعد نومك'**
+  /// **'تذكير مبارك بأذكار النوم عند موعد نومك'**
   String get nsSleepAdhkarSub;
 
   /// No description provided for @nsFridayKahf.
@@ -3700,7 +3730,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['ar', 'en', 'fr'].contains(locale.languageCode);
+      <String>['ar'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -3711,10 +3741,6 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return AppLocalizationsAr();
-    case 'en':
-      return AppLocalizationsEn();
-    case 'fr':
-      return AppLocalizationsFr();
   }
 
   throw FlutterError(

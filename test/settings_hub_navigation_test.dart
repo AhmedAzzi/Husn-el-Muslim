@@ -76,7 +76,6 @@ void main() {
       loc.nsMorning,
       loc.nsEvening,
       loc.nsWakeupAdhkar,
-      loc.nsSleepAdhkar,
       loc.nsFridayKahf,
       loc.stFloatingDhikr,
     ]) {

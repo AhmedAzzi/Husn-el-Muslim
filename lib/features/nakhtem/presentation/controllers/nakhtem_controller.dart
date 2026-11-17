@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
 import '../../../../core/logic/quran_index.dart';
 import '../../../../core/platform/phone_experience_service.dart';
-import '../../../../features/quran/presentation/providers/quran_providers.dart';
-import '../../../../features/quran/presentation/providers/tafsir_providers.dart';
-import '../../../quran/data/models/tafsir_source.dart';
+import '../../../mushaf/controllers/mushaf_data_controller.dart';
+import '../../../mushaf/controllers/mushaf_settings_controller.dart';
+import '../../../mushaf/data/edition.dart';
+import '../../../mushaf/data/overlay_texts.dart';
+import '../../../mushaf/data/repository.dart';
 import '../../data/models/khatma_models.dart';
 import '../../data/repositories/reciter_api_service.dart';
 import '../../domain/services/khatma_service.dart';
@@ -107,27 +110,115 @@ class NakhtemController extends GetxController {
     await _loadAyahLoc(loc.surah, loc.ayah);
   }
 
-  /// Load ayah text from the canonical bundled data (taj JSON).
+  /// Ayah text for the overlay path. Resolution order (all best-effort):
+  ///   1. compact prebuilt tables (`overlay_texts.json`, ~2 MB — safe on
+  ///      every device, never parses the 233 MB bundle);
+  ///   2. full-database standard-key bridge (editions without the compact
+  ///      asset, e.g. downloaded packs).
+  /// Position is tracked in standard (Hafs) numbering ([QuranIndex]) while
+  /// databases are keyed by edition numbering (Warsh), so a direct `s:a`
+  /// lookup would show the wrong verse where numberings differ (e.g.
+  /// Warsh Fatiha 1:1 is standard 1:2). Unmapped ayahs stay `missing_ayah`
+  /// (never fabricated).
   Future<void> _loadAyahLoc(int surah, int ayah) async {
     isAyahLoading.value = true;
     ayahError.value = null;
     try {
-      final taj =
-          await Get.find<QuranController>().repo.loadAyahText(surah, ayah);
-      if (taj == null) {
+      final text = await _overlayText('$surah:$ayah');
+      if (text.isEmpty) {
         ayahError.value = 'missing_ayah';
         ayahText.value = null;
+        ayahSlices.value = null;
         return;
       }
-      ayahText.value = taj.text;
-      ayahSlices.value = taj.slices
-          .map((s) => KemSlicePublic(start: s.start, end: s.end, cls: s.cls))
-          .toList();
+      ayahText.value = text;
+      ayahSlices.value = null;
     } catch (e) {
       ayahError.value = e.toString();
       ayahText.value = null;
+      ayahSlices.value = null;
     } finally {
       isAyahLoading.value = false;
+    }
+  }
+
+  /// Current mushaf edition for text resolution (Warsh fallback when the
+  /// settings controller is unavailable, e.g. tests).
+  MushafEdition _overlayEdition() {
+    try {
+      if (Get.isRegistered<MushafSettingsController>()) {
+        return Get.find<MushafSettingsController>().edition.value;
+      }
+    } catch (_) {}
+    return MushafEdition.warshAzraq;
+  }
+
+  /// Body text for a standard ayah key: compact tables first, full-DB
+  /// bridge as fallback. Never throws ('' on any failure).
+  Future<String> _overlayText(String stdKey) async {
+    try {
+      final compact = await loadOverlayTexts(_overlayEdition());
+      final hit = compact?.textFor(stdKey) ?? '';
+      if (hit.isNotEmpty) return hit;
+    } catch (e) {
+      debugPrint('khatma overlay: compact texts failed for $stdKey: $e');
+    }
+    try {
+      final repo = await _mushafRepo();
+      return repo?.ayahTextForStd(stdKey) ?? '';
+    } catch (e) {
+      debugPrint('khatma overlay: bridge failed for $stdKey: $e');
+      return '';
+    }
+  }
+
+  /// Short gloss for a standard ayah key: compact tables first, `mar`
+  /// entry of the full DB as fallback. Capped overlay-sized. Never
+  /// throws ('' on any failure).
+  Future<String> _overlayTafsir(
+    String stdKey,
+    List<String> warshKeys,
+    QuranRepository? repo,
+  ) async {
+    try {
+      final compact = await loadOverlayTexts(_overlayEdition());
+      final hit = compact?.tafsirFor(stdKey) ?? '';
+      if (hit.isNotEmpty) return capOverlayTafsir(hit);
+    } catch (e) {
+      debugPrint('khatma overlay: compact tafsir failed for $stdKey: $e');
+    }
+    try {
+      if (repo != null) {
+        for (final k in warshKeys) {
+          final entry = repo.db.ayahs[k];
+          final mar = entry?.tafsirs['mar'];
+          if (mar != null && mar.isNotEmpty) {
+            final gloss = cleanTafsir(mar.entries.first.value);
+            if (gloss.isNotEmpty) return capOverlayTafsir(gloss);
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('khatma overlay: bridge tafsir failed for $stdKey: $e');
+    }
+    return '';
+  }
+
+  /// Edition database for ayah text: the current mushaf edition when its
+  /// controllers are registered, else null (graceful `missing_ayah`).
+  /// Loads on demand and caches. Only reached when the compact tables
+  /// are absent (downloaded pack editions).
+  Future<QuranRepository?> _mushafRepo() async {
+    try {
+      if (!Get.isRegistered<MushafDataController>()) {
+        debugPrint('khatma overlay: MushafDataController not registered');
+        return null;
+      }
+      final data = Get.find<MushafDataController>();
+      return await data.dbFor(_overlayEdition());
+    } catch (e) {
+      debugPrint('khatma overlay: full DB load failed: $e');
+      return null;
     }
   }
 
@@ -291,30 +382,58 @@ class NakhtemController extends GetxController {
   /// in the overlay.
   ///
   /// Returns false when there is no khatma or the overlay permission is
-  /// missing.
+  /// missing. When the overlay window itself is blocked (some OEM skins
+  /// reject it even with the permission granted), falls back to a heads-up
+  /// notification carrying the same ayah and reports success — the ayah
+  /// still reaches the user ([usedNotificationFallback] tells the UI).
   Future<bool> publishAyahToOverlay() async {
+    usedNotificationFallback.value = false;
     final idx =
         progress.value?.currentGlobalAyah ?? khatma.value?.currentGlobalAyah;
-    if (idx == null || idx == 0) return false;
+    if (idx == null || idx == 0) {
+      debugPrint('khatma overlay: no active position');
+      return false;
+    }
     await proceedTo(idx); // ensure the text is loaded for this ayah
     final cur = await _ayahBundle(idx);
-    if (cur == null) return false;
+    if (cur == null) {
+      debugPrint('khatma overlay: no bundle for global ayah $idx');
+      return false;
+    }
     final svc = Get.find<PhoneExperienceService>();
-    return svc.showAyahOverlay(
+    final shown = await svc.showAyahOverlay(
       title: cur['title'] as String,
       body: cur['body'] as String,
       globalAyah: idx,
       surah: cur['surah'] as int,
       ayah: cur['ayah'] as int,
       meta: cur['meta'] as String,
-      // Short Mukhtasar gloss (overlay-sized); the native card hides the
-      // section when empty (religious text is never fabricated).
+      // Short Mukhtasar gloss (overlay-sized, capped); the native card
+      // hides the section when empty (religious text is never fabricated).
       tafsir: cur['tafsir'] as String? ?? '',
       audioUrl: cur['audioUrl'] as String? ?? '',
       prev: await _ayahBundle(idx - 1),
       next: await _ayahBundle(idx + 1),
     );
+    if (shown) return true;
+    // Overlay window blocked on this device: fall back to notification.
+    debugPrint('khatma overlay: window blocked, trying notification');
+    try {
+      final notified = await svc.showAyahNotification(
+        title: cur['title'] as String,
+        body: cur['body'] as String,
+      );
+      usedNotificationFallback.value = notified;
+      return notified;
+    } catch (e) {
+      debugPrint('khatma overlay: notification fallback failed: $e');
+      return false;
+    }
   }
+
+  /// True when the last [publishAyahToOverlay] reached the user through a
+  /// notification because the overlay window was blocked on this device.
+  final usedNotificationFallback = false.obs;
 
   /// Handles one of the native overlay buttons:
   ///   * `completed` (✓) — the displayed ayah was read → complete it (which
@@ -344,30 +463,38 @@ class NakhtemController extends GetxController {
 
   /// Loads one ayah bundle (title/body/meta/tafsir/location) without touching
   /// the temporary viewed state. Returns null for out-of-range or missing
-  /// ayahs. Tafsir is the short Mukhtasar gloss (overlay-sized); '' when the
-  /// tafsir DB is not ready yet — the native card hides the section then.
+  /// ayahs. Text comes from the compact tables first (safe on every
+  /// device), full-DB bridge as fallback. Tafsir is the short Mukhtasar
+  /// gloss, capped overlay-sized; '' when unavailable — the native card
+  /// hides the section then.
   Future<Map<String, Object?>?> _ayahBundle(int globalIndex) async {
     final loc = QuranIndex.instance.locationOf(globalIndex);
     if (loc == null) return null;
     try {
-      final taj = await Get.find<QuranController>().repo.loadAyahText(
-            loc.surah,
-            loc.ayah,
-          );
-      if (taj == null || taj.text.isEmpty) return null;
+      final stdKey = '${loc.surah}:${loc.ayah}';
+      // Body first: covers the keyless Basmala (1:1), so only a truly
+      // empty text degrades to null.
+      final body = await _overlayText(stdKey);
+      if (body.isEmpty) {
+        debugPrint('khatma overlay: empty body for $stdKey');
+        return null;
+      }
       final meta = QuranIndex.instance.surahMeta(loc.surah);
       final name = meta?.nameAr ?? '';
       // Tafsir section of the floating overlay (native hides it when empty).
       String tafsir = '';
-      final tafsirOn = !Get.isRegistered<NakhtemSettingsController>() ||
-          Get.find<NakhtemSettingsController>().settings.value.tafsirEnabled;
-      if (tafsirOn && Get.isRegistered<TafsirController>()) {
-        tafsir = await TafsirController.to.peekTafsir(
-              TafsirSource.mukhtasar,
-              loc.surah,
-              loc.ayah,
-            ) ??
-            '';
+      try {
+        final compact = await loadOverlayTexts(_overlayEdition());
+        tafsir = capOverlayTafsir(compact?.tafsirFor(stdKey) ?? '');
+        if (tafsir.isEmpty) {
+          final repo = await _mushafRepo();
+          if (repo != null) {
+            tafsir = await _overlayTafsir(
+                stdKey, repo.ayahKeysForStd(stdKey), repo);
+          }
+        }
+      } catch (e) {
+        debugPrint('khatma overlay: tafsir failed for $stdKey: $e');
       }
       // Per-ayah streams for the native overlay play button, ordered
       // primary-first with mirror fallbacks and newline-joined into one
@@ -398,7 +525,7 @@ class NakhtemController extends GetxController {
       final audioUrl = urls.join('\n');
       return {
         'title': '$name ${loc.ayah}',
-        'body': taj.text,
+        'body': body,
         // Reference-style location line, e.g. "(نوح - 4 / 28)".
         'meta': '($name - ${loc.ayah} / ${meta?.ayahCount ?? ''})',
         'tafsir': tafsir,

@@ -207,7 +207,10 @@ class MyHomePageScreenState extends State<MyHomePageScreen> {
         if (pendingPayload == 'Fajr_Challenge') {
           Get.to(() => const FajrChallengeScreen());
         } else if (pendingPayload == NotificationIds.morningAdhkarPayload ||
-            pendingPayload == NotificationIds.eveningAdhkarPayload) {
+            pendingPayload == NotificationIds.eveningAdhkarPayload ||
+            pendingPayload == NotificationIds.wakeupAdhkarPayload ||
+            pendingPayload == NotificationIds.sleepAdhkarPayload ||
+            pendingPayload == NotificationIds.afterPrayerAdhkarPayload) {
           NotificationService().handleAdhkarNotification(pendingPayload);
         }
         NotificationService().pendingPayload = null;
@@ -217,6 +220,12 @@ class MyHomePageScreenState extends State<MyHomePageScreen> {
       if (pendingScreen != null) {
         if (pendingScreen == 'prayer_times') {
           MainNavHelper.goToMawaqit();
+        } else if (pendingScreen == 'adhkar_after_prayer') {
+          NotificationService().handleAdhkarNotification(
+              NotificationIds.afterPrayerAdhkarPayload);
+        } else if (pendingScreen == 'adhkar_sleep') {
+          NotificationService().handleAdhkarNotification(
+              NotificationIds.sleepAdhkarPayload);
         }
       }
     });

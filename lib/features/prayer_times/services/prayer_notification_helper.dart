@@ -168,6 +168,19 @@ class PrayerNotificationHelper {
     }
   }
 
+  /// Stop a ringing pre-prayer sound alarm (native AlarmSound loop).
+  /// Safety net: tapping the notification already stops it natively via
+  /// MainActivity.handleIntent; this covers cold-start / Dart-resume paths.
+  static Future<bool> stopAlarmSound() async {
+    try {
+      final result = await _channel.invokeMethod('stopAlarmSound');
+      return result ?? false;
+    } catch (e) {
+      debugPrint('Error stopping alarm sound: $e');
+      return false;
+    }
+  }
+
   /// Check if the app has the "Appear on top" (overlay) permission
   static Future<bool> checkOverlayPermission() async {
     try {

@@ -44,6 +44,13 @@ class DhikrReminderDelegate(private val service: Service) {
     var adhkar: ArrayList<String> = arrayListOf()
     var lastTimestamp: Long = 0
 
+    // Fair-rotation state (shuffle-bag): a shuffled permutation of indices
+    // + a cursor. Every dhikr shows exactly once per cycle, then the bag
+    // reshuffles — no repeats, no starvation. Persisted by the service
+    // alongside the list so rotation survives restarts.
+    var dhikrOrder: ArrayList<Int> = arrayListOf()
+    var dhikrCursor: Int = 0
+
     /** True while the dhikr card is attached (or being attached). */
     var isShowing: Boolean = false
         private set
@@ -64,6 +71,39 @@ class DhikrReminderDelegate(private val service: Service) {
      *   the dhikr is skipped, never stacked; the interval gate re-fires
      *   it on its next due tick.
      */
+    /**
+     * Replaces the backing list. Rebuilds the shuffle-bag only when the
+     * content actually changed (same set + same size keeps the cursor, so
+     * routine service reposts never restart the rotation mid-cycle).
+     */
+    fun setAdhkar(list: List<String>) {
+        val sameContent = adhkar.size == list.size &&
+            adhkar.toSet() == list.toSet()
+        adhkar = ArrayList(list)
+        if (!sameContent || dhikrOrder.size != adhkar.size) {
+            reshuffle()
+        } else if (dhikrCursor > dhikrOrder.size) {
+            dhikrCursor = 0
+        }
+    }
+
+    private fun reshuffle() {
+        dhikrOrder = ArrayList(adhkar.indices.toList())
+        dhikrOrder.shuffle()
+        dhikrCursor = 0
+    }
+
+    /** Next dhikr in fair-rotation order (exactly once per cycle). */
+    private fun nextDhikr(): String {
+        if (adhkar.isEmpty()) return "سبحان الله"
+        if (dhikrOrder.size != adhkar.size || dhikrCursor >= dhikrOrder.size) {
+            reshuffle()
+        }
+        if (dhikrOrder.isEmpty()) return adhkar.random()
+        val idx = dhikrOrder[dhikrCursor++]
+        return adhkar.getOrElse(idx) { adhkar.random() }
+    }
+
     fun onTick(now: Long, ayatShowing: Boolean): Boolean {
         if (!enabled || adhkar.isEmpty()) return false
         if (isShowing) return false
@@ -75,8 +115,11 @@ class DhikrReminderDelegate(private val service: Service) {
         if (lastTimestamp == 0L) lastTimestamp = now
         if (now - lastTimestamp < (intervalMinutes * 60 * 1000)) return false
 
+        // Pick the text NOW (not in the posted showOnce) so the cursor
+        // advance is included in the service's saveData right below.
+        val text = nextDhikr()
         isShowing = true
-        Handler(Looper.getMainLooper()).post { showOnce() }
+        Handler(Looper.getMainLooper()).post { showOnce(text) }
         lastTimestamp = now
         return true
     }
@@ -95,9 +138,7 @@ class DhikrReminderDelegate(private val service: Service) {
         lastTimestamp = now
     }
 
-    private fun showOnce() {
-        val dhikr = if (adhkar.isNotEmpty())
-            adhkar[(adhkar.indices).random()] else "سبحان الله"
+    private fun showOnce(dhikr: String) {
 
         val canDraw = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
             Settings.canDrawOverlays(service) else true
@@ -154,8 +195,9 @@ class DhikrReminderDelegate(private val service: Service) {
             binding = DhikrOverlayUi.inflate(service, dhikr) { exit() }
             wm.addView(binding.dhikrRoot, DhikrOverlayUi.overlayParams(service))
             lastShownAt = System.currentTimeMillis()
+            val displayMs = DhikrOverlayUi.displayMsFor(dhikr)
             DhikrOverlayUi.animateEntrance(binding) {
-                progressAnimator = DhikrOverlayUi.startProgress(service, binding) {
+                progressAnimator = DhikrOverlayUi.startProgress(service, binding, displayMs) {
                     exit()
                 }.also { it.start() }
             }

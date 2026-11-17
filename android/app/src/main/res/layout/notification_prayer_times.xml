@@ -37,8 +37,13 @@
                       android:ellipsize="end"
                       android:textDirection="ltr"
                       android:includeFontPadding="false" />
-            <!-- Remaining Time (Accent Color) -->
-            <TextView android:id="@+id/remaining_time"
+            <!-- Remaining Time (Accent Color).
+                 Chronometer so the countdown ticks in SystemUI with NO app
+                 wakeups: the base is set to elapsedRealtime()+remaining and
+                 count-down mode is enabled natively (API 24+). Pre-24 falls
+                 back to static text via setTextViewText (Chronometer is a
+                 TextView, so the call still works). -->
+            <Chronometer android:id="@+id/remaining_time"
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
                       android:textColor="#FFFFD700"
@@ -48,7 +53,8 @@
                       android:ellipsize="end"
                       android:layoutDirection="ltr"
                       android:textDirection="ltr"
-                      android:includeFontPadding="false" />
+                      android:includeFontPadding="false"
+                      android:format="  - %s" />
         </LinearLayout>
     </LinearLayout>
     <!-- Horizontal Button Row -->

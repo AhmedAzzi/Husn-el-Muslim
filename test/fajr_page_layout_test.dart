@@ -92,7 +92,7 @@ void main() {
     // Sound tab: custom file picker button visible.
     await tapVisible(tester, find.text(loc.fajrTabSound));
     await tapVisible(tester, find.text(loc.nsSoundCustom));
-    // Re-ring tab: both extra delays default ON (dropdowns visible).
+    // Re-ring tab: snooze switch (opt-in, off by default).
     await tapVisible(tester, find.text(loc.fajrTabRering));
     expect(find.text(loc.nsFajrExtra), findsOneWidget);
   }
@@ -102,10 +102,9 @@ void main() {
     Size(360, 640), // common phone
     Size(412, 915), // tall phone
   ];
+  // Arabic-only UI: layout coverage runs under the single app locale.
   const locales = [
     Locale('ar'),
-    Locale('en'),
-    Locale('fr'),
   ];
 
   for (final size in sizes) {

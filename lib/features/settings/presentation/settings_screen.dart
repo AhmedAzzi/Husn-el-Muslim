@@ -10,8 +10,9 @@ import 'package:small_husn_muslim/core/widgets/husn_app_bar.dart';
 import 'package:small_husn_muslim/core/widgets/settings_widgets.dart';
 import 'package:small_husn_muslim/features/prayer_times/controllers/prayer_times_logic.dart';
 import 'package:small_husn_muslim/features/prayer_times/data/prayer_time.dart';
+import 'package:small_husn_muslim/features/mushaf/presentation/mushaf_settings_screen.dart';
+import 'package:small_husn_muslim/features/nakhtem/presentation/screens/khatma_home_screen.dart';
 import 'package:small_husn_muslim/features/settings/presentation/general_settings_screen.dart';
-import 'package:small_husn_muslim/features/settings/presentation/quran_settings_screen.dart';
 import 'package:small_husn_muslim/features/settings/presentation/prayer_data_settings_screen.dart';
 import 'package:small_husn_muslim/features/settings/presentation/notification_settings_screen.dart';
 import 'package:small_husn_muslim/features/settings/presentation/fajr_wakeup_settings_screen.dart';
@@ -29,7 +30,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final PrayerTimesLogic _prayerLogic = PrayerTimesLogic();
   final TextEditingController _searchCtrl = TextEditingController();
   String _query = '';
-  String _appLanguage = 'ar';
+  bool _darkMode = true;
 
   @override
   void initState() {
@@ -51,7 +52,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await _prayerLogic.loadNotificationPreference();
     if (!mounted) return;
     setState(() {
-      _appLanguage = prefs.getString('app_language') ?? 'ar';
+      _darkMode = prefs.getBool('dark_mode') ?? true;
     });
   }
 
@@ -87,10 +88,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return '${loc.sheetEnabledOn} • $t • ${loc.sheetQuestions(_prayerLogic.fajrChallengeQuestionsCount)}';
   }
 
-  String _extraStatus(AppLocalizations loc) {
+String _extraStatus(AppLocalizations loc) {
     final on = <String>[
-      if (_prayerLogic.fajrExtra1Enabled || _prayerLogic.fajrExtra2Enabled)
-        loc.nsFajrExtra,
+      if (_prayerLogic.fajrSnoozeEnabled) loc.nsFajrExtra,
       if (_prayerLogic.bedtimeAlarmEnabled) loc.nsBedtime,
       if (_prayerLogic.prePrayerEnabled) loc.nsPrePrayer,
       if (_prayerLogic.postPrayerEnabled) loc.nsPostPrayer,
@@ -105,7 +105,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (_prayerLogic.morningAdhkarEnabled) loc.nsMorning,
       if (_prayerLogic.eveningAdhkarEnabled) loc.nsEvening,
       if (_prayerLogic.wakeupAdhkarEnabled) loc.nsWakeupAdhkar,
-      if (_prayerLogic.sleepAdhkarEnabled) loc.nsSleepAdhkar,
       if (_prayerLogic.fridayKahfEnabled) loc.nsFridayKahf,
     ];
     if (on.isEmpty) return loc.sheetEnabledOff;
@@ -245,13 +244,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               open: () => _openSub(const PrayerDataSettingsScreen()),
             ),
             (
-              title: loc.stLanguageTitle,
-              sub: loc.settingsLanguageSubtitle,
-              icon: Icons.translate_rounded,
-              color: const Color(0xFF10B981),
-              open: () => _openSub(const GeneralSettingsScreen()),
-            ),
-            (
               title: loc.stDarkMode,
               sub: loc.stDarkOn,
               icon: Icons.dark_mode_rounded,
@@ -271,21 +263,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
               sub: loc.stQuranSub,
               icon: Icons.auto_stories_outlined,
               color: const Color(0xFFC9A227),
-              open: () => _openSub(const QuranSettingsScreen()),
+              open: () => _openSub(const MushafSettingsScreen()),
             ),
             (
               title: loc.navMushaf,
               sub: loc.stQuranSub,
               icon: Icons.menu_book_outlined,
               color: const Color(0xFFC9A227),
-              open: () => _openSub(const QuranSettingsScreen()),
+              open: () => _openSub(const MushafSettingsScreen()),
             ),
             (
               title: loc.navKhatma,
               sub: loc.stQuranSub,
               icon: Icons.menu_book_rounded,
               color: const Color(0xFFC9A227),
-              open: () => _openSub(const QuranSettingsScreen()),
+              open: () => _openSub(const KhatmaHomeScreen()),
             ),
             (
               title: loc.stDiagTile,
@@ -314,8 +306,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final loc = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    Get.bottomSheet(
-      Container(
+    showModalBottomSheet<void>(
+      context: context,
+      // Single handle only: the content below draws its own pill.
+      // Without this the app theme adds a second handle above it.
+      showDragHandle: false,
+      clipBehavior: Clip.antiAlias,
+      isScrollControlled: true,
+      builder: (_) => Container(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF1E1E28) : Colors.white,
@@ -326,6 +324,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
+              key: const ValueKey('sheet_drag_handle'),
               width: 42,
               height: 4,
               decoration: BoxDecoration(
@@ -389,7 +388,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
-      isScrollControlled: true,
     );
   }
 
@@ -549,11 +547,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final loc = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final languageTitle = switch (_appLanguage) {
-      'en' => loc.langEnglish,
-      'fr' => loc.langFrench,
-      _ => loc.langArabic,
-    };
     final q = _query.trim().toLowerCase();
     final allEntries = _searchEntries(loc);
     final matches = q.isEmpty
@@ -722,7 +715,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 _menuRow(
                                   loc: loc,
                                   title: loc.stAppearance,
-                                  subtitle: languageTitle,
+                                  subtitle: _darkMode
+                                      ? loc.stDarkOn
+                                      : loc.stDarkOff,
                                   icon: Icons.palette_outlined,
                                   color: const Color(0xFF8B5CF6),
                                   page:
@@ -736,7 +731,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   icon: Icons.auto_stories_outlined,
                                   color: const Color(0xFFC9A227),
                                   page:
-                                      const QuranSettingsScreen(),
+                                      const MushafSettingsScreen(),
                                 ),
                                 SettingsWidgets.buildDivider(context),
                                 _menuRow(

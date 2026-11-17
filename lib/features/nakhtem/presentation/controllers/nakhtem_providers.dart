@@ -17,8 +17,7 @@ import 'nakhtem_controller.dart';
 import 'nakhtem_settings_controller.dart';
 import 'statistics_controller.dart';
 
-/// Registers every Nakhtem-layered dependency with GetX, following the
-/// existing `initQuranDependencies` pattern in main.dart.
+/// Registers every Nakhtem-layered dependency with GetX.
 ///
 /// [settingsCtl] must be registered before calling [init] so the settings
 /// controller can resolve lazily. The [AppDatabase] is passed in explicitly.

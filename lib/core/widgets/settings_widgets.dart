@@ -42,7 +42,7 @@ class SettingsWidgets {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return BoxDecoration(
       color: isDark ? const Color(0xFF1E1E28) : Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(10),
       border: Border.all(
         color: isDark
             ? Colors.white.withValues(alpha: 0.06)
