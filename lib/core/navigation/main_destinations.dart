@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:small_husn_muslim/l10n/app_localizations.dart';
 
 /// Top-level destinations of the app — every entry in the navigation drawer.

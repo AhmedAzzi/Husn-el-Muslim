@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:small_husn_muslim/core/storage/app_database.dart';
 import 'package:small_husn_muslim/core/widgets/app_drawer.dart';
@@ -246,7 +246,7 @@ class _TodoScreenState extends State<TodoScreen> {
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
                               itemCount: active.length,
-                              onReorder: _controller.reorderTasks,
+                              onReorderItem: _controller.reorderTasks,
                               itemBuilder: (ctx, index) {
                                 final task = active[index];
                                 return TodoTaskTile(

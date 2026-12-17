@@ -1,23 +1,23 @@
-# Graph Report - Husn-el-Muslim  (2026-10-15)
+# Graph Report - Husn-el-Muslim  (2026-12-17)
 
 ## Corpus Check
-- 304 files · ~863,850 words
+- 303 files · ~863,758 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 105 file(s) not represented in the graph (top: .xml 54, (none) 8, .xcconfig 8)
 
 ## Summary
-- 5798 nodes · 8008 edges · 212 communities (191 shown, 17 thin omitted)
+- 5799 nodes · 8009 edges · 204 communities (183 shown, 17 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 30 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `dab4aca6`
+- Built from commit: `66b29282`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - app_localizations.dart
-- khatma_board_screen.dart
+- app.dart
 - app_localizations_ar.dart
 - Color?
 - prayer_times_logic.dart
@@ -27,20 +27,20 @@
 - AyahOverlayService
 - mosque_map_screen.dart
 - fajr_snooze_test.dart
-- widgets.dart
+- surah_sheets.dart
 - MainActivity
-- pack_v2_test.dart
+- dart:io
 - todo_task_tile.dart
 - quran_store.dart
 - prayer_data_settings_screen.dart
 - GeneratedPluginRegistrant.swift
 - AlarmScheduler
 - Mosque Manifest Data
-- ruqyah_detail_screen.dart
+- shared_prefs_cache.dart
 - mosque_api_test.dart
 - custom_dikr_screen.dart
 - todo_date_format.dart
-- main_nav_helper.dart
+- main_nav_controller.dart
 - challenge_models.dart
 - nakhtem_controller.dart
 - fake_android_notifications.dart
@@ -102,12 +102,12 @@
 - phone_experience_service.dart
 - statistics_service.dart
 - start_ayah_picker_screen.dart
-- ayah_level.dart
+- page_surah_level.dart
 - settings_screen.dart
 - mushaf_settings_screen.dart
-- package:flutter/material.dart
+- package:material_ui/material_ui.dart
 - edition_reciters.dart
-- verse_timings_service.dart
+- List
 - reader_page.dart
 - warsh_reciters.dart
 - cache_manager.dart
@@ -131,12 +131,12 @@
 - edition.dart
 - todo_test.dart
 - tajweed_colors.dart
-- page_surah_level.dart
-- ayah_search_screen.dart
+- _
+- _OnboardingScreenState
 - Prayer Time Models
 - azkar_info.dart
 - _
-- battery_optimization_helper.dart
+- package:flutter/foundation.dart
 - prayer_calculation_engine_test.dart
 - app_config.dart
 - todo_subtask.dart
@@ -156,7 +156,7 @@
 - custom_dikr.dart
 - build_mushaf_ayah_index.dart
 - OverlayAudio
-- statistics_controller.dart
+- statistics_screen.dart
 - _
 - StatelessWidget
 - BootReceiver.kt
@@ -169,7 +169,6 @@
 - TodoWidgetToggleReceiver.kt
 - TodoWidgetProvider.kt
 - AppLocalizations
-- reading_repository.dart
 - ExactAlarmPermissionReceiver.kt
 - TimeChangeReceiver.kt
 - mushaf_db_schema.dart
@@ -190,11 +189,9 @@
 - Android launcher icon artwork (single concept covering mipmap hdpi, mdpi, xhdpi, xxhdpi, xxxhdpi densities)
 - Dhikr counter banner background used in azkar details screen
 - iOS App Icon - Default Flutter Logo (light blue and navy chevron F mark on white, placeholder branding)
-- khatma_repository.dart
+- reading_repository.dart
 - package:flutter_test/flutter_test.dart
-- khatma_service.dart
 - markers.dart
-- statistics_screen.dart
 - Husn al-Muslim macOS App Icon Set (Dock Icon, 16-1024px variants of one icon)
 - Shared AppBar background artwork washed over theme AppBar color (dimmed for readability)
 - iOS Launch Screen Assets Guide
@@ -209,19 +206,14 @@
 - warsh_cache.dart
 - return
 - MushafSettingsController
-- azkar_controller.dart
-- main_nav_controller.dart
-- book_service.dart
 - fajr_challenge_recents_test.dart
 - todo_priority.dart
 - main_destinations.dart
 - package:small_husn_muslim/core/widgets/app_feedback.dart
 - qibla_dial_test.dart
-- Fake
 - PrayerTimesLogic
-- package:flutter/foundation.dart
+- prayer_widget_sync.dart
 - static const
-- List
 - _FakeHttpResponse
 - qibla_service_test.dart
 
@@ -260,15 +252,15 @@
 - **Desktop Flutter CMake build flow** — linux_cmakelists_binary_name, linux_flutter_cmakelists_flutter_assemble, windows_cmakelists_binary_name, windows_flutter_cmakelists_flutter_assemble [INFERRED 0.85]
 - **iOS Runner Branding Asset Set** — ios_runner_assets_xcassets_appicon_appiconset_icon_app_1024x1024_1x_ios_app_icon, ios_runner_assets_xcassets_launchimage_imageset_launchimage_launch_splash_screen [INFERRED 0.85]
 
-## Communities (212 total, 17 thin omitted)
+## Communities (204 total, 17 thin omitted)
 
 ### Community 0 - "app_localizations.dart"
 Cohesion: 0.00
-Nodes (615): app_localizations_ar.dart, appTitle, asCopiedDefault, asTapHint, awakeSubtitle, awakeTitle, azAuto, azCopied (+607 more)
+Nodes (616): app_localizations_ar.dart, appTitle, asCopiedDefault, asTapHint, awakeSubtitle, awakeTitle, azAuto, azCopied (+608 more)
 
-### Community 1 - "khatma_board_screen.dart"
-Cohesion: 0.14
-Nodes (14): ../../data/models/khatma_models.dart, ../../domain/services/khatma_service.dart, Future, Khatma, build, createState, _future, initState (+6 more)
+### Community 1 - "app.dart"
+Cohesion: 0.17
+Nodes (11): build, forceRtl, initialHomeScreen, initialLocale, isDarkMode, MyApp, showOnboarding, Locale (+3 more)
 
 ### Community 2 - "app_localizations_ar.dart"
 Cohesion: 0.00
@@ -300,23 +292,23 @@ Nodes (23): AyahOverlayService, android, EventChannel, IBinder, Intent, Service,
 
 ### Community 9 - "mosque_map_screen.dart"
 Cohesion: 0.04
-Nodes (57): CountryInfo get, LatLng, MawaqitApi, MosquePoint, MosqueSchedule, _allMosques, _api, build (+49 more)
+Nodes (55): CountryInfo get, LatLng, MawaqitApi, MosquePoint, MosqueSchedule, _allMosques, _api, build (+47 more)
 
 ### Community 10 - "fajr_snooze_test.dart"
-Cohesion: 0.08
-Nodes (23): init, _prefs, SharedPrefsCache, package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart, package:small_husn_muslim/features/fajr_challenge/data/fajr_tracking_repository.dart, package:small_husn_muslim/features/settings/presentation/diagnostics_screen.dart, static SharedPreferences?, support/fake_android_notifications.dart (+15 more)
+Cohesion: 0.10
+Nodes (19): package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart, package:small_husn_muslim/features/fajr_challenge/data/fajr_tracking_repository.dart, package:small_husn_muslim/features/settings/presentation/diagnostics_screen.dart, support/fake_android_notifications.dart, batteryChannel, main, nativeCalls, prayerChannel (+11 more)
 
-### Community 11 - "widgets.dart"
-Cohesion: 0.15
-Nodes (12): ArabicBody, build, child, EmptyNote, items, onSelect, PillBar, SectionCard (+4 more)
+### Community 11 - "surah_sheets.dart"
+Cohesion: 0.20
+Nodes (9): build, createState, dispose, _jump, _query, _search, showSurahPickerSheet, store (+1 more)
 
 ### Community 12 - "MainActivity"
 Cohesion: 0.07
 Nodes (24): android, BroadcastReceiver, Context, EventChannel, IntArray, Intent, MethodChannel, MainActivity (+16 more)
 
-### Community 13 - "pack_v2_test.dart"
-Cohesion: 0.09
-Nodes (23): main, EditionPackController, build, _delete, _EditionBody, _onTileTap, _select, showEditionPickerSheet (+15 more)
+### Community 13 - "dart:io"
+Cohesion: 0.10
+Nodes (23): dart:io, main, EditionPackController, build, _delete, _EditionBody, _onTileTap, _select (+15 more)
 
 ### Community 14 - "todo_task_tile.dart"
 Cohesion: 0.13
@@ -332,7 +324,7 @@ Nodes (21): build, createState, dispose, _handlingPick, initState, _isRefreshing
 
 ### Community 17 - "GeneratedPluginRegistrant.swift"
 Cohesion: 0.05
-Nodes (37): Any, audio_session, audioplayers_darwin, Cocoa, device_info_plus, file_picker, Flutter, flutter_archive (+29 more)
+Nodes (36): Any, audio_session, audioplayers_darwin, Cocoa, file_picker, Flutter, flutter_archive, flutter_local_notifications (+28 more)
 
 ### Community 18 - "AlarmScheduler"
 Cohesion: 0.14
@@ -342,9 +334,9 @@ Nodes (14): AlarmManager, AlarmKind, BEDTIME, FAJR_CHALLENGE, FAJR_EXTRA_1, FAJR
 Cohesion: 0.04
 Nodes (45): AE, bytes, count, BE, bytes, count, CA, bytes (+37 more)
 
-### Community 20 - "ruqyah_detail_screen.dart"
-Cohesion: 0.12
-Nodes (15): RuqyahTreatment, loc, showMosqueSuggestDialog, build, _copyAll, createState, _fullText, _isQuranicOrHadith (+7 more)
+### Community 20 - "shared_prefs_cache.dart"
+Cohesion: 0.40
+Nodes (4): init, _prefs, SharedPrefsCache, static SharedPreferences?
 
 ### Community 21 - "mosque_api_test.dart"
 Cohesion: 0.33
@@ -352,15 +344,15 @@ Nodes (5): , package:http/http.dart, package:http/testing.dart, confData, main
 
 ### Community 22 - "custom_dikr_screen.dart"
 Cohesion: 0.04
-Nodes (47): addCustomDikr, AddEditDikrSheet, _AddEditDikrSheetState, autoIncrementInterval, autoSpeedController, benefitController, build, _clickFeedback (+39 more)
+Nodes (49): addCustomDikr, AddEditDikrSheet, _AddEditDikrSheetState, autoIncrementInterval, autoSpeedController, benefitController, build, _clickFeedback (+41 more)
 
 ### Community 23 - "todo_date_format.dart"
 Cohesion: 0.15
 Nodes (12): arabicIndicZero, buffer, easternIndicZero, formatTodoDate, formatTodoDateTime, formatTodoShortDate, formatTodoTimeOfDay, latinZero (+4 more)
 
-### Community 24 - "main_nav_helper.dart"
-Cohesion: 0.11
-Nodes (19): MainNavController, goTo, goToMawaqit, goToMosqueMap, goToSettings, goToTodo, isShellReady, MainNavHelper (+11 more)
+### Community 24 - "main_nav_controller.dart"
+Cohesion: 0.07
+Nodes (29): destination, goBack, goTo, goToPage, MainNavController, pageIndex, previous, visited (+21 more)
 
 ### Community 25 - "challenge_models.dart"
 Cohesion: 0.05
@@ -400,8 +392,8 @@ Cohesion: 0.05
 Nodes (36): all, ayah, ayahCount, AyahRef, _build, byId, countBetween, counting (+28 more)
 
 ### Community 34 - "qibla_dial.dart"
-Cohesion: 0.11
-Nodes (19): CustomPainter, _IslamicPatternPainter, aligned, _at, bearingDeg, build, color, _DialPainter (+11 more)
+Cohesion: 0.10
+Nodes (20): CustomPainter, double?, _IslamicPatternPainter, aligned, _at, bearingDeg, build, color (+12 more)
 
 ### Community 35 - "ayah_search_controller.dart"
 Cohesion: 0.04
@@ -416,24 +408,24 @@ Cohesion: 0.05
 Nodes (39): _accelSub, _aligned, _bearing, _bearingInfo, build, _buzzAligned, createState, dispose (+31 more)
 
 ### Community 38 - "todo_category_dialog.dart"
-Cohesion: 0.15
-Nodes (13): IconData, _availableColors, _availableIcons, build, createState, dispose, initState, _nameController (+5 more)
+Cohesion: 0.17
+Nodes (12): IconData, _availableColors, _availableIcons, build, createState, dispose, initState, _nameController (+4 more)
 
 ### Community 39 - "prayer_notification_helper.dart"
 Cohesion: 0.05
 Nodes (37): cancelAlarmNotification, canScheduleExactAlarms, challengeActiveKey, _channel, checkOverlayPermission, getAlarmDiagnostics, getPendingAlarm, getPendingScreen (+29 more)
 
 ### Community 40 - "onboarding_screen.dart"
-Cohesion: 0.04
-Nodes (46): AnimationController, build, forceRtl, initialHomeScreen, initialLocale, isDarkMode, MyApp, showOnboarding (+38 more)
+Cohesion: 0.06
+Nodes (32): AnimationController, _allGranted, build, _buildAppIcon, _buildContinueButton, _buildPermissionCard, _buildSkipButton, _buildStatusIndicator (+24 more)
 
 ### Community 41 - "reading_service.dart"
-Cohesion: 0.11
-Nodes (17): ../../../../core/logic/id.dart, ../../data/repositories/reading_repository.dart, clearAll, _consumeDuration, events, _KhatmaAdvancer, _khatmaRepo, load (+9 more)
+Cohesion: 0.06
+Nodes (31): ../../../../core/logic/id.dart, ../../data/repositories/khatma_repository.dart, ../../data/repositories/reading_repository.dart, KhatmaRepository, active, all, clearAll, finish (+23 more)
 
 ### Community 42 - "fake_tile_http.dart"
-Cohesion: 0.07
-Nodes (29): HttpClientResponseCompressionState get, HttpConnectionInfo? get, HttpHeaders get, HttpOverrides, abort, add, autoUncompress, certificate (+21 more)
+Cohesion: 0.06
+Nodes (36): Fake, HttpClient, HttpClientRequest, HttpClientResponseCompressionState get, HttpConnectionInfo? get, HttpHeaders, HttpHeaders get, HttpOverrides (+28 more)
 
 ### Community 43 - "todo_controller.dart"
 Cohesion: 0.04
@@ -465,7 +457,7 @@ Nodes (66): align, audioUrl, ayahApp, ayahCount0, ayahCount1, ayahKey, ayahs, Bo
 
 ### Community 50 - "todo_screen.dart"
 Cohesion: 0.07
-Nodes (28): accentColor, build, _buildCategoryRow, _buildCompletedHeader, _buildEmptyState, _buildFilterTabs, color, _completedExpanded (+20 more)
+Nodes (30): accentColor, build, _buildCategoryRow, _buildCompletedHeader, _buildEmptyState, _buildFilterTabs, color, _completedExpanded (+22 more)
 
 ### Community 51 - "strings.dart"
 Cohesion: 0.07
@@ -477,7 +469,7 @@ Nodes (61): ../data/warsh_reciters.dart, active, ayah, ayahKey, copyWith, _dispo
 
 ### Community 53 - "main.dart"
 Cohesion: 0.06
-Nodes (29): ensureDataLoaded, _initializeAppAsync, _initWorkmanager, logic, main, onboardingComplete, prefs, savedHomeScreen (+21 more)
+Nodes (31): ensureDataLoaded, _initializeAppAsync, _initWorkmanager, logic, main, onboardingComplete, prefs, savedHomeScreen (+23 more)
 
 ### Community 54 - "mushaf_settings_controller.dart"
 Cohesion: 0.05
@@ -493,7 +485,7 @@ Nodes (22): FlPluginRegistry, FlView, GApplication, gboolean, gchar, GObject, Gt
 
 ### Community 57 - "asmaa_allah_screen.dart"
 Cohesion: 0.08
-Nodes (24): accent, build, _buildEmptyState, _buildHeaderBanner, _buildNameCard, _buildSoftButton, _clearSearchAction, _copyToClipboard (+16 more)
+Nodes (26): accent, AsmaaAllahScreen, _AsmaaAllahScreenState, build, _buildEmptyState, _buildHeaderBanner, _buildNameCard, _buildSoftButton (+18 more)
 
 ### Community 58 - "azkar_details_screen.dart"
 Cohesion: 0.08
@@ -512,20 +504,20 @@ Cohesion: 0.05
 Nodes (39): dart:collection, b, bytesDone, cached, _cancel, clearCache, _concurrency, _dirNameFor (+31 more)
 
 ### Community 62 - "todo_detail_sheet.dart"
-Cohesion: 0.07
-Nodes (29): build, _categoryId, createState, _customWeekdays, dispose, _dueDate, _dueTime, initState (+21 more)
+Cohesion: 0.06
+Nodes (31): build, _categoryId, createState, _customWeekdays, dispose, _dueDate, _dueTime, initState (+23 more)
 
 ### Community 63 - "todo_item.dart"
 Cohesion: 0.07
 Nodes (27): categoryId, completedAt, completedSubtasksCount, copyWith, createdAt, dueDate, dueTime, fromDbMap (+19 more)
 
 ### Community 64 - "nakhtem_providers.dart"
-Cohesion: 0.09
-Nodes (22): ../../../../core/audio/audio_service.dart, ../../../../core/platform/phone_experience_service.dart, ../../data/repositories/mp3quran_service.dart, ../../data/repositories/verse_timings_service.dart, ../../domain/services/reading_service.dart, AudioService, didChangeAppLifecycleState, wire (+14 more)
+Cohesion: 0.08
+Nodes (27): ../../../../core/audio/audio_service.dart, ../../../../core/platform/phone_experience_service.dart, ../../data/repositories/mp3quran_service.dart, ../../data/repositories/verse_timings_service.dart, ../../domain/services/reading_service.dart, GetxController, AudioService, HdPagesController (+19 more)
 
 ### Community 65 - "khatma_home_screen.dart"
 Cohesion: 0.07
-Nodes (28): ../../../../core/widgets/app_drawer.dart, _applySelectorPosition, build, _chooseAyah, _chooseReciter, _chooserField, _chooseSurah, confirmAndResetKhatma (+20 more)
+Nodes (26): ../../../../core/widgets/app_drawer.dart, _applySelectorPosition, build, _chooseAyah, _chooseReciter, _chooserField, _chooseSurah, confirmAndResetKhatma (+18 more)
 
 ### Community 66 - "repository.dart"
 Cohesion: 0.05
@@ -544,8 +536,8 @@ Cohesion: 0.27
 Nodes (7): DayEntry, Context, PendingIntent, RemoteViews, PrayerWidgetData, Resolved, Snapshot
 
 ### Community 70 - "reader_sheets.dart"
-Cohesion: 0.04
-Nodes (44): double?, Duration, build, createState, _dragValue, onDrag, onSeekEnd, _ProgressRow (+36 more)
+Cohesion: 0.05
+Nodes (37): Duration, MushafAudioController, build, createState, _dragValue, onDrag, onSeekEnd, _ProgressRow (+29 more)
 
 ### Community 71 - "islamic_ornaments.dart"
 Cohesion: 0.08
@@ -553,23 +545,23 @@ Nodes (24): accentColor, build, burgundy, burgundyDark, burgundyMid, color, comp
 
 ### Community 72 - "nakhtem_settings_controller.dart"
 Cohesion: 0.09
-Nodes (22): ../../data/models/nakhtem_settings.dart, ../../data/repositories/reciter_api_service.dart, ReciterApiService, _loadingReciters, loadReciters, _loadSettings, onInit, _persist (+14 more)
+Nodes (21): ../../data/models/nakhtem_settings.dart, ../../data/repositories/reciter_api_service.dart, _loadingReciters, loadReciters, _loadSettings, onInit, _persist, reciters (+13 more)
 
 ### Community 73 - "home_page.dart"
 Cohesion: 0.10
 Nodes (20): _azkarController, build, _clearSearchAction, createState, dispose, _initializeNotifications, initState, isDarkMode (+12 more)
 
 ### Community 74 - "dua_screen.dart"
-Cohesion: 0.09
-Nodes (22): _bookData, build, _buildDuaCard, _buildDuaList, _buildEmptyState, _buildSoftIconButton, _buildTextItemCard, _clearSearchAction (+14 more)
+Cohesion: 0.06
+Nodes (37): RuqyahTreatment, _bookData, build, _buildDuaCard, _buildDuaList, _buildEmptyState, _buildSoftIconButton, _buildTextItemCard (+29 more)
 
 ### Community 75 - "general_settings_screen.dart"
 Cohesion: 0.12
 Nodes (17): build, _clickSoundEnabled, createState, _darkModeEnabled, GeneralSettingsScreen, _GeneralSettingsScreenState, initState, _loadSettings (+9 more)
 
 ### Community 76 - "notification_service.dart"
-Cohesion: 0.11
-Nodes (18): FlutterLocalNotificationsPlugin, cancelAllNotifications, cancelNotification, flutterLocalNotificationsPlugin, handleAdhkarNotification, init, _instance, _isInitialized (+10 more)
+Cohesion: 0.07
+Nodes (29): FlutterLocalNotificationsPlugin, cancelAllNotifications, cancelNotification, flutterLocalNotificationsPlugin, handleAdhkarNotification, init, _instance, _isInitialized (+21 more)
 
 ### Community 77 - "alarm_scheduler_service.dart"
 Cohesion: 0.10
@@ -577,7 +569,7 @@ Nodes (20): AlarmSchedulerService, cancelBedtime, cancelFajrExtra1, cancelFajrEx
 
 ### Community 78 - "reciter_api_service.dart"
 Cohesion: 0.10
-Nodes (19): audioCandidates, audioHosts, _audioTemplates, _client, dispose, editionsUri, _fetchAudioTemplates, fetchReciters (+11 more)
+Nodes (20): audioCandidates, audioHosts, _audioTemplates, _client, dispose, editionsUri, _fetchAudioTemplates, fetchReciters (+12 more)
 
 ### Community 79 - "audio_utils.dart"
 Cohesion: 0.10
@@ -588,12 +580,12 @@ Cohesion: 0.10
 Nodes (19): Client, Exception, _cache, _client, _containsSurah, dispose, message, Mp3QuranException (+11 more)
 
 ### Community 81 - "ruqyah_screen.dart"
-Cohesion: 0.09
-Nodes (21): _bookData, build, _buildTreatmentCard, _buildTreatmentsList, _clearSearchAction, createState, dispose, initState (+13 more)
+Cohesion: 0.06
+Nodes (32): BookData, _alefVariants, BookService, _cachedBookData, getBookData, _instance, matchesQuery, normalizeArabic (+24 more)
 
 ### Community 82 - "todo_quick_add_bar.dart"
-Cohesion: 0.14
-Nodes (14): FocusNode, AyahOverlayLifecycleObserver, TodoController, build, createState, dispose, _focusNode, _quickDueDate (+6 more)
+Cohesion: 0.17
+Nodes (12): FocusNode, build, createState, dispose, _focusNode, _quickDueDate, _submit, _textController (+4 more)
 
 ### Community 83 - "phone_experience_service.dart"
 Cohesion: 0.10
@@ -604,36 +596,36 @@ Cohesion: 0.10
 Nodes (19): activeDays, addDays, countOn, cumulative, currentStreak, firstReadingDate, lastDays, lastMonth (+11 more)
 
 ### Community 85 - "start_ayah_picker_screen.dart"
-Cohesion: 0.12
-Nodes (16): ../controllers/nakhtem_controller.dart, ../../../../core/widgets/islamic_ornaments.dart, QuranIndex, _ayahList, build, _chooseSurah, createState, _globalIndex (+8 more)
+Cohesion: 0.05
+Nodes (39): ../controllers/ayah_search_controller.dart, ../controllers/nakhtem_controller.dart, ../../../../core/logic/quran_index.dart, ../../../../core/theme/app_theme.dart, ../../../../core/theme/husn_style.dart, ../../../../core/widgets/husn_app_bar.dart, ../../../../core/widgets/husn_feedback_widgets.dart, ../../../../core/widgets/islamic_ornaments.dart (+31 more)
 
-### Community 86 - "ayah_level.dart"
-Cohesion: 0.10
-Nodes (20): ../../data/arabic_norm.dart, ../../data/models.dart, MemoryQuranStore, QuranStore, ayah, AyahLevel, _AyahLevelState, build (+12 more)
+### Community 86 - "page_surah_level.dart"
+Cohesion: 0.06
+Nodes (38): ../../controllers/mushaf_data_controller.dart, ../../data/arabic_norm.dart, ../../data/models.dart, ../../data/quran_store.dart, AyahEntry, MemoryQuranStore, QuranStore, ayah (+30 more)
 
 ### Community 87 - "settings_screen.dart"
 Cohesion: 0.07
 Nodes (28): _adhkarStatus, build, _buildAboutTile, _buildHero, createState, _darkMode, dispose, _extraStatus (+20 more)
 
 ### Community 88 - "mushaf_settings_screen.dart"
-Cohesion: 0.10
-Nodes (20): ../controllers/edition_pack_controller.dart, ../controllers/hd_pages_controller.dart, ../controllers/mushaf_audio_controller.dart, ../controllers/warsh_cache.dart, ../../../../core/widgets/app_feedback.dart, ../../../../core/widgets/settings_widgets.dart, ../data/edition.dart, edition_sheets.dart (+12 more)
+Cohesion: 0.13
+Nodes (14): ../controllers/edition_pack_controller.dart, ../controllers/hd_pages_controller.dart, ../controllers/mushaf_audio_controller.dart, ../controllers/warsh_cache.dart, ../../../../core/widgets/app_feedback.dart, ../../../../core/widgets/settings_widgets.dart, ../data/edition.dart, edition_sheets.dart (+6 more)
 
-### Community 89 - "package:flutter/material.dart"
-Cohesion: 0.05
-Nodes (56): Directionality, loadAzkarJson, loadString, package:flutter/material.dart, package:flutter/services.dart, package:get/get.dart, package:shared_preferences/shared_preferences.dart, package:small_husn_muslim/app.dart (+48 more)
+### Community 89 - "package:material_ui/material_ui.dart"
+Cohesion: 0.06
+Nodes (51): Directionality, loadAzkarJson, loadString, package:flutter/services.dart, package:get/get.dart, package:material_ui/material_ui.dart, package:shared_preferences/shared_preferences.dart, package:small_husn_muslim/core/services/shared_prefs_cache.dart (+43 more)
 
 ### Community 90 - "edition_reciters.dart"
 Cohesion: 0.07
 Nodes (30): arName, asbahani, AsbahaniReciter, base, branch, buildUrls, cdnBase, defaultId (+22 more)
 
-### Community 91 - "verse_timings_service.dart"
-Cohesion: 0.12
-Nodes (16): _client, _dice, dispose, _durationsCache, _letters, matchRecitation, message, _minScore (+8 more)
+### Community 91 - "List"
+Cohesion: 0.10
+Nodes (19): _client, _dice, dispose, _durationsCache, _letters, matchRecitation, message, _minScore (+11 more)
 
 ### Community 92 - "reader_page.dart"
 Cohesion: 0.04
-Nodes (44): ayah_search_screen.dart, detail/detail_sheet.dart, boxes, boxesError, build, child, createState, dispose (+36 more)
+Nodes (50): ayah_search_screen.dart, detail/detail_sheet.dart, boxes, boxesError, build, child, createState, dispose (+42 more)
 
 ### Community 93 - "warsh_reciters.dart"
 Cohesion: 0.07
@@ -687,15 +679,15 @@ Nodes (53): ../data/mushaf_db.dart, ../data/mushaf_db_schema.dart, boxes, _boxes
 
 ### Community 104 - "detail_sheet.dart"
 Cohesion: 0.08
-Nodes (26): ayah_level.dart, ../../controllers/mushaf_bookmark_controller.dart, _body, build, child, color, createState, DetailSheet (+18 more)
+Nodes (23): ayah_level.dart, ../../controllers/mushaf_bookmark_controller.dart, _BarShell, _body, build, child, color, createState (+15 more)
 
 ### Community 105 - "husn_app_bar.dart"
 Cohesion: 0.14
 Nodes (14): actions, automaticallyImplyLeading, bottom, build, HusnAppBar, _HusnBackButton, leading, onBack (+6 more)
 
 ### Community 106 - "mushaf_store_controller_test.dart"
-Cohesion: 0.09
-Nodes (23): PagedQuranStore, package:small_husn_muslim/features/mushaf/data/arabic_norm.dart, package:small_husn_muslim/features/mushaf/data/mushaf_db.dart, package:sqflite_common_ffi/sqflite_ffi.dart, checkParity, main, paged, repo (+15 more)
+Cohesion: 0.08
+Nodes (27): PagedQuranStore, package:small_husn_muslim/features/mushaf/data/arabic_norm.dart, package:small_husn_muslim/features/mushaf/data/mushaf_db.dart, package:small_husn_muslim/features/mushaf/data/quran_store.dart, package:sqflite_common_ffi/sqflite_ffi.dart, checkParity, main, paged (+19 more)
 
 ### Community 107 - "AlarmSound"
 Cohesion: 0.31
@@ -710,8 +702,8 @@ Cohesion: 0.25
 Nodes (6): Context, View, WindowManager, PrayerAlertUi, ObjectAnimator, OverlayPrayerAlertBinding
 
 ### Community 110 - "_"
-Cohesion: 0.12
-Nodes (18): _, _alignOf, AppFeedback, AppFeedbackType, backgroundOf, confirmDestructive, ensure, getSnack (+10 more)
+Cohesion: 0.14
+Nodes (15): _, _alignOf, AppFeedback, AppFeedbackType, backgroundOf, confirmDestructive, ensure, getSnack (+7 more)
 
 ### Community 111 - "mushaf_bookmark_controller.dart"
 Cohesion: 0.10
@@ -722,20 +714,20 @@ Cohesion: 0.11
 Nodes (19): bool get, arName, audioLabel, boxesAsset, bundled, dbAsset, fromId, id (+11 more)
 
 ### Community 113 - "todo_test.dart"
-Cohesion: 0.17
-Nodes (11): package:small_husn_muslim/features/todo/data/todo_repository.dart, package:small_husn_muslim/features/todo/models/todo_filter.dart, package:small_husn_muslim/features/todo/models/todo_subtask.dart, package:small_husn_muslim/features/todo/presentation/todo_screen.dart, package:small_husn_muslim/features/todo/services/todo_notification_service.dart, package:small_husn_muslim/features/todo/services/todo_predefined_service.dart, controller, db (+3 more)
+Cohesion: 0.13
+Nodes (14): AyahOverlayLifecycleObserver, TodoController, package:small_husn_muslim/features/todo/data/todo_repository.dart, package:small_husn_muslim/features/todo/models/todo_filter.dart, package:small_husn_muslim/features/todo/models/todo_subtask.dart, package:small_husn_muslim/features/todo/presentation/todo_screen.dart, package:small_husn_muslim/features/todo/services/todo_notification_service.dart, package:small_husn_muslim/features/todo/services/todo_predefined_service.dart (+6 more)
 
 ### Community 114 - "tajweed_colors.dart"
 Cohesion: 0.14
 Nodes (13): AppPalette, ayaMark, darkCard, darkSurface, gold, goldDark, of, paper (+5 more)
 
-### Community 115 - "page_surah_level.dart"
-Cohesion: 0.12
-Nodes (18): ../../controllers/mushaf_data_controller.dart, ../../data/quran_store.dart, AyahEntry, ayah, build, createState, _fawaedBody, initState (+10 more)
+### Community 115 - "_"
+Cohesion: 1.00
+Nodes (3): _, AppSheets, T
 
-### Community 116 - "ayah_search_screen.dart"
-Cohesion: 0.12
-Nodes (16): ../controllers/ayah_search_controller.dart, ../../../../core/logic/quran_index.dart, ../../../../core/theme/app_theme.dart, ../../../../core/widgets/husn_app_bar.dart, ../../../../core/widgets/husn_feedback_widgets.dart, AyahSearchScreen, _AyahSearchScreenState, build (+8 more)
+### Community 116 - "_OnboardingScreenState"
+Cohesion: 0.67
+Nodes (3): OnboardingScreen, _OnboardingScreenState, TickerProviderStateMixin
 
 ### Community 117 - "Prayer Time Models"
 Cohesion: 0.15
@@ -749,9 +741,9 @@ Nodes (12): array, audio, AzkarArrayInfo, AzkarInfo, category, count, filename, 
 Cohesion: 0.29
 Nodes (8): _, body, build, fontFamily, HusnEmptySearch, HusnLoading, HusnText, message
 
-### Community 120 - "battery_optimization_helper.dart"
+### Community 120 - "package:flutter/foundation.dart"
 Cohesion: 0.25
-Nodes (7): BatteryOptimizationHelper, _channel, isBatteryOptimizationEnabled, openBatteryOptimizationSettings, requestIgnoreBatteryOptimization, package:small_husn_muslim/core/platform/platform_channels.dart, static const MethodChannel
+Nodes (7): BatteryOptimizationHelper, _channel, isBatteryOptimizationEnabled, openBatteryOptimizationSettings, requestIgnoreBatteryOptimization, package:flutter/foundation.dart, package:small_husn_muslim/core/platform/platform_channels.dart
 
 ### Community 121 - "prayer_calculation_engine_test.dart"
 Cohesion: 0.05
@@ -766,8 +758,8 @@ Cohesion: 0.20
 Nodes (9): copyWith, fromJson, hashCode, id, isCompleted, operator, title, TodoSubtask (+1 more)
 
 ### Community 124 - "State"
-Cohesion: 0.10
-Nodes (28): AsmaaAllahScreen, _AsmaaAllahScreenState, AzkarDetailsScreen, AzkarDetailsScreenState, CustomDikrScreen, _CustomDikrScreenState, DikrCounterScreen, _DikrCounterScreenState (+20 more)
+Cohesion: 0.09
+Nodes (31): AzkarDetailsScreen, AzkarDetailsScreenState, CustomDikrScreen, _CustomDikrScreenState, AyahSearchScreen, _AyahSearchScreenState, DetailSheet, _DetailSheetState (+23 more)
 
 ### Community 125 - "duration_label.dart"
 Cohesion: 0.40
@@ -814,8 +806,8 @@ Cohesion: 0.20
 Nodes (8): dart:math, bytes, generateId, h, _rng, package:small_husn_muslim/features/fajr_challenge/domain/challenge_models.dart, Random, main
 
 ### Community 136 - "_"
-Cohesion: 0.25
-Nodes (9): _, batteryOptimization, location, overlayActions, phoneExperience, PlatformChannels, prayerNotification, volumeLock (+1 more)
+Cohesion: 0.22
+Nodes (10): _, batteryOptimization, location, overlayActions, phoneExperience, PlatformChannels, prayerNotification, volumeLock (+2 more)
 
 ### Community 137 - "custom_dikr.dart"
 Cohesion: 0.20
@@ -829,17 +821,17 @@ Nodes (13): ayahs, ayahsSrc, doc, edition, encoded, inPath, main, opt (+5 more)
 Cohesion: 0.47
 Nodes (3): Context, MediaPlayer, OverlayAudio
 
-### Community 140 - "statistics_controller.dart"
-Cohesion: 0.12
-Nodes (16): ../../domain/services/statistics_service.dart, CumulativeStats, StatisticsService, cumulative, currentStreak, error, isLoading, longestStreak (+8 more)
+### Community 140 - "statistics_screen.dart"
+Cohesion: 0.07
+Nodes (26): ../controllers/statistics_controller.dart, ../../data/models/khatma_models.dart, ../../domain/services/statistics_service.dart, CumulativeStats, StatisticsService, cumulative, currentStreak, error (+18 more)
 
 ### Community 141 - "_"
 Cohesion: 0.18
 Nodes (12): _, buildActionTile, buildCardContainer, buildChoiceCard, buildDivider, _buildIconSquircle, buildPickerOption, buildSectionHeader (+4 more)
 
 ### Community 142 - "StatelessWidget"
-Cohesion: 0.12
-Nodes (16): _BarButton, _BarShell, _Footer, _Concordance, _QeraatSpans, _DbBackgroundChip, MarkerHighlight, _MissingBoxes (+8 more)
+Cohesion: 0.07
+Nodes (29): _BarButton, _Footer, _TopBar, ArabicBody, build, child, EmptyNote, items (+21 more)
 
 ### Community 143 - "BootReceiver.kt"
 Cohesion: 0.57
@@ -881,10 +873,6 @@ Nodes (5): AppWidgetManager, AppWidgetProvider, Context, IntArray, TodoWidgetPro
 Cohesion: 0.50
 Nodes (5): AppLocalizations, _AppLocalizationsDelegate, AppLocalizationsAr, of, LocalizationsDelegate
 
-### Community 153 - "reading_repository.dart"
-Cohesion: 0.12
-Nodes (15): activeDays, clearAll, completedBetween, dailyCounts, dailyMinutes, _database, _db, events (+7 more)
-
 ### Community 154 - "ExactAlarmPermissionReceiver.kt"
 Cohesion: 0.53
 Nodes (4): ExactAlarmPermissionReceiver, BroadcastReceiver, Context, Intent
@@ -902,8 +890,8 @@ Cohesion: 0.33
 Nodes (6): Linux BINARY_NAME hisn_el_muslim, Linux Flutter Assemble Backend, Linux Runner Executable Target, Windows BINARY_NAME hisn_el_muslim, Windows Flutter Assemble Backend, Windows Runner Executable Target
 
 ### Community 159 - "mushaf_display_widgets.dart"
-Cohesion: 0.15
-Nodes (12): ../controllers/mushaf_settings_controller.dart, build, icon, isDark, label, MushafDimSlider, MushafThemePicker, onTap (+4 more)
+Cohesion: 0.17
+Nodes (11): ../controllers/mushaf_settings_controller.dart, build, icon, isDark, label, MushafDimSlider, MushafThemePicker, onTap (+3 more)
 
 ### Community 160 - "url_utils.dart"
 Cohesion: 0.40
@@ -935,35 +923,27 @@ Nodes (6): @visibleForTesting, debugSeedCorpus, rankForTest, debugSeedForTests, 
 
 ### Community 167 - "reciter_picker_screen.dart"
 Cohesion: 0.12
-Nodes (16): ../controllers/nakhtem_settings_controller.dart, ../../data/models/reciter_model.dart, bottomSheet, build, createState, dispose, forKhatma, isDark (+8 more)
+Nodes (15): ../controllers/nakhtem_settings_controller.dart, ../../../../core/l10n/l10n.dart, ../../data/models/reciter_model.dart, bottomSheet, build, createState, dispose, forKhatma (+7 more)
 
-### Community 174 - "khatma_repository.dart"
-Cohesion: 0.07
-Nodes (28): ../../../../core/storage/app_database.dart, Database, Database get, AppDatabase, close, _createTodoTables, _db, dbPath (+20 more)
+### Community 174 - "reading_repository.dart"
+Cohesion: 0.05
+Nodes (43): ../../../../core/storage/app_database.dart, Database, Database get, AppDatabase, close, _createTodoTables, _db, dbPath (+35 more)
 
 ### Community 175 - "package:flutter_test/flutter_test.dart"
 Cohesion: 0.06
-Nodes (48): dart:convert, dart:io, QuranRepository, Map, package:flutter_test/flutter_test.dart, package:small_husn_muslim/features/alarms/models/alarm_models.dart, package:small_husn_muslim/features/mushaf/data/models.dart, package:small_husn_muslim/features/mushaf/data/mushaf_db_schema.dart (+40 more)
-
-### Community 176 - "khatma_service.dart"
-Cohesion: 0.13
-Nodes (14): ../../data/repositories/khatma_repository.dart, KhatmaRepository, active, all, clearAll, finish, _khatmaRepo, KhatmaService (+6 more)
+Nodes (43): dart:convert, QuranRepository, Map, package:flutter_test/flutter_test.dart, package:small_husn_muslim/features/alarms/models/alarm_models.dart, package:small_husn_muslim/features/mushaf/data/models.dart, package:small_husn_muslim/features/mushaf/data/mushaf_db_schema.dart, package:small_husn_muslim/features/mushaf/data/overlay_texts.dart (+35 more)
 
 ### Community 177 - "markers.dart"
 Cohesion: 0.12
 Nodes (16): edition.dart, ayahKey, AyahMarker, _cache, fromJson, hit, j, loadMarkers (+8 more)
-
-### Community 178 - "statistics_screen.dart"
-Cohesion: 0.15
-Nodes (13): ../controllers/statistics_controller.dart, ../../../../core/l10n/l10n.dart, ../../../../core/theme/husn_style.dart, _bigStat, build, createState, initState, _loadWeek (+5 more)
 
 ### Community 192 - "todo_predefined_service.dart"
 Cohesion: 0.12
 Nodes (16): ensureSeeded, fallbackEvening, fallbackMorning, fallbackSleep, _legacySeedFlagV1, _removedStarterIds, seedFlag, syncTodayTimes (+8 more)
 
 ### Community 193 - "app_theme.dart"
-Cohesion: 0.29
-Nodes (6): darkTheme, _dialogShape, lightTheme, _sheetShape, _snackBarTheme, ThemeData
+Cohesion: 0.25
+Nodes (7): darkTheme, _dialogShape, lightTheme, _sheetShape, _snackBarTheme, package:flutter/material.dart, ThemeData
 
 ### Community 194 - "warsh_cache.dart"
 Cohesion: 0.25
@@ -975,19 +955,7 @@ Nodes (8): buf, cleanTafsir, _mapped, normalizeAr, out, _stripped, toString, ret
 
 ### Community 196 - "MushafSettingsController"
 Cohesion: 0.07
-Nodes (41): AyahSearchController, MushafDataController, MushafSettingsController, PageBoxes, package:small_husn_muslim/features/mushaf/controllers/ayah_search_controller.dart, package:small_husn_muslim/features/mushaf/controllers/mushaf_bookmark_controller.dart, package:small_husn_muslim/features/mushaf/controllers/mushaf_data_controller.dart, package:small_husn_muslim/features/mushaf/controllers/mushaf_settings_controller.dart (+33 more)
-
-### Community 197 - "azkar_controller.dart"
-Cohesion: 0.17
-Nodes (11): AzkarController, azkarList, clearSearch, isLoading, loadAzkarData, onInit, _parseAzkar, searchQuery (+3 more)
-
-### Community 198 - "main_nav_controller.dart"
-Cohesion: 0.20
-Nodes (9): destination, goBack, goTo, goToPage, pageIndex, previous, visited, Rx (+1 more)
-
-### Community 199 - "book_service.dart"
-Cohesion: 0.17
-Nodes (11): BookData, _alefVariants, BookService, _cachedBookData, getBookData, _instance, matchesQuery, normalizeArabic (+3 more)
+Nodes (42): AyahSearchController, MushafDataController, MushafSettingsController, PageBoxes, package:small_husn_muslim/features/mushaf/controllers/ayah_search_controller.dart, package:small_husn_muslim/features/mushaf/controllers/mushaf_bookmark_controller.dart, package:small_husn_muslim/features/mushaf/controllers/mushaf_data_controller.dart, package:small_husn_muslim/features/mushaf/controllers/mushaf_settings_controller.dart (+34 more)
 
 ### Community 200 - "fajr_challenge_recents_test.dart"
 Cohesion: 0.06
@@ -1009,48 +977,40 @@ Nodes (6): _, copyToClipboard, ShareHelper, shareText, package:share_plus/share_
 Cohesion: 0.50
 Nodes (3): package:small_husn_muslim/features/qibla/presentation/qibla_dial.dart, dial, main
 
-### Community 205 - "Fake"
-Cohesion: 0.29
-Nodes (7): Fake, HttpClient, HttpClientRequest, HttpHeaders, _FakeHttpClient, _FakeHttpHeaders, _FakeHttpRequest
-
 ### Community 206 - "PrayerTimesLogic"
 Cohesion: 0.29
 Nodes (6): build, _closeDialog, content, prayerName, PrayerTimeAlert, PrayerTimesLogic
 
-### Community 207 - "package:flutter/foundation.dart"
+### Community 207 - "prayer_widget_sync.dart"
 Cohesion: 0.33
-Nodes (5): _order, PrayerWidgetSync, syncFromTimes, package:flutter/foundation.dart, package:small_husn_muslim/features/prayer_times/data/prayer_names.dart
+Nodes (5): _order, PrayerWidgetSync, syncFromTimes, package:small_husn_muslim/features/prayer_times/data/prayer_names.dart, package:small_husn_muslim/features/prayer_times/data/prayer_time.dart
 
 ### Community 208 - "static const"
 Cohesion: 0.33
 Nodes (5): dbPathKey, refresh, rememberDbPath, TodoWidgetBridge, static const
-
-### Community 209 - "List"
-Cohesion: 0.50
-Nodes (3): kArabicPrayerNames, kNightPrayerNames, List
 
 ### Community 210 - "_FakeHttpResponse"
 Cohesion: 0.67
 Nodes (3): HttpClientResponse, Stream, _FakeHttpResponse
 
 ## Knowledge Gaps
-- **4353 isolated node(s):** `$schema`, `FAJR_CHALLENGE`, `SUHOOR`, `PRE_FAJR`, `BEDTIME` (+4348 more)
+- **4352 isolated node(s):** `$schema`, `FAJR_CHALLENGE`, `SUHOOR`, `PRE_FAJR`, `BEDTIME` (+4347 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4609 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **17 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `_` connect `_` to `package:flutter/material.dart`?**
+- **Why does `_` connect `_` to `package:material_ui/material_ui.dart`?**
   _High betweenness centrality (0.010) - this node is a cross-community bridge._
-- **Why does `MushafSettingsController` connect `MushafSettingsController` to `package:flutter/material.dart`, `ayah_search_controller.dart`, `reader_sheets.dart`, `mushaf_data_controller.dart`, `detail_sheet.dart`, `mushaf_store_controller_test.dart`, `pack_v2_test.dart`, `mushaf_bookmark_controller.dart`, `package:flutter_test/flutter_test.dart`, `mushaf_audio_controller.dart`, `ayah_search_screen.dart`, `mushaf_settings_controller.dart`, `word_level.dart`, `mushaf_settings_screen.dart`, `main.dart`, `nakhtem_controller.dart`, `reader_page.dart`, `mushaf_display_widgets.dart`?**
+- **Why does `MushafSettingsController` connect `MushafSettingsController` to `surah_sheets.dart`, `dart:io`, `nakhtem_controller.dart`, `mushaf_display_widgets.dart`, `ayah_search_controller.dart`, `package:flutter_test/flutter_test.dart`, `mushaf_audio_controller.dart`, `main.dart`, `mushaf_settings_controller.dart`, `word_level.dart`, `nakhtem_providers.dart`, `reader_sheets.dart`, `start_ayah_picker_screen.dart`, `mushaf_settings_screen.dart`, `package:material_ui/material_ui.dart`, `reader_page.dart`, `mushaf_data_controller.dart`, `detail_sheet.dart`, `mushaf_store_controller_test.dart`, `mushaf_bookmark_controller.dart`?**
   _High betweenness centrality (0.008) - this node is a cross-community bridge._
+- **Why does `MushafDataController` connect `MushafSettingsController` to `nakhtem_providers.dart`, `ayah_search_controller.dart`, `reader_sheets.dart`, `mushaf_data_controller.dart`, `detail_sheet.dart`, `mushaf_store_controller_test.dart`, `dart:io`, `package:flutter_test/flutter_test.dart`, `mushaf_audio_controller.dart`, `word_level.dart`, `mushaf_settings_controller.dart`, `page_surah_level.dart`, `main.dart`, `nakhtem_controller.dart`, `reader_page.dart`?**
+  _High betweenness centrality (0.006) - this node is a cross-community bridge._
 - **What connects `$schema`, `FAJR_CHALLENGE`, `SUHOOR` to the rest of the system?**
-  _4353 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _4352 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `app_localizations.dart` be split into smaller, more focused modules?**
-  _Cohesion score 0.003246753246753247 - nodes in this community are weakly interconnected._
-- **Should `khatma_board_screen.dart` be split into smaller, more focused modules?**
-  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.0032414910858995136 - nodes in this community are weakly interconnected._
 - **Should `app_localizations_ar.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.0033003300330033004 - nodes in this community are weakly interconnected._
 - **Should `prayer_times_logic.dart` be split into smaller, more focused modules?**

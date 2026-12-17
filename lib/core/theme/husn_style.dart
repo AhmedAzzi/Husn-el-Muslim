@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shared Husn-el-Muslim visual identity, mirrored from that app's
 /// `core/theme/app_colors.dart`, `core/theme/app_theme.dart` and

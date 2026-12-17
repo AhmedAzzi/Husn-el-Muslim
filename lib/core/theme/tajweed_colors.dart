@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Tajweed palette sampled from the web `app.css` variables.
 class TajweedColors {

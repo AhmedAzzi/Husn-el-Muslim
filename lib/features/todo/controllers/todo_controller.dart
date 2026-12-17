@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:small_husn_muslim/core/storage/app_database.dart';
 import 'package:small_husn_muslim/features/todo/data/todo_repository.dart';
@@ -471,10 +471,6 @@ class TodoController extends GetxController with WidgetsBindingObserver {
     final active = activeTasks;
     if (oldIndex < 0 || oldIndex >= active.length) return;
     if (newIndex < 0 || newIndex > active.length) return;
-
-    if (newIndex > oldIndex) {
-      newIndex -= 1;
-    }
 
     final item = active.removeAt(oldIndex);
     active.insert(newIndex, item);

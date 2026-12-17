@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:small_husn_muslim/core/theme/husn_style.dart';
 import 'package:small_husn_muslim/features/mushaf/controllers/mushaf_audio_controller.dart';

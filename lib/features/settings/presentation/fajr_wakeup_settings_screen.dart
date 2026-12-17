@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:small_husn_muslim/core/widgets/husn_app_bar.dart';
 import 'package:small_husn_muslim/features/fajr_challenge/presentation/fajr_challenge_controls.dart';
 import 'package:small_husn_muslim/l10n/app_localizations.dart';

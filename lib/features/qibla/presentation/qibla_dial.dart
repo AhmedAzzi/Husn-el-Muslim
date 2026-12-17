@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Graduated Qibla compass dial. Pure widget — no sensors, no location:
 /// the screen feeds it [headingDeg] (device, 0–360) and [bearingDeg]

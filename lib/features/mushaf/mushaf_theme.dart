@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Mushaf-only visual tokens, ported from quran_app `app/theme.dart`.
 ///

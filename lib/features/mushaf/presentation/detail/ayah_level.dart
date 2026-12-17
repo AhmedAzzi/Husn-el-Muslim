@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:small_husn_muslim/core/theme/husn_style.dart';
 import '../../data/arabic_norm.dart';

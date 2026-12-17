@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:small_husn_muslim/core/widgets/husn_feedback_widgets.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:screenshot/screenshot.dart';

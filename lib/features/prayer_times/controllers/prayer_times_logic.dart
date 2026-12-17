@@ -8,7 +8,7 @@ import 'package:small_husn_muslim/core/platform/platform_channels.dart';
 import 'package:small_husn_muslim/core/services/shared_prefs_cache.dart';
 import 'package:small_husn_muslim/core/constants/notification_ids.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:get/get.dart';
 import 'package:small_husn_muslim/l10n/app_localizations.dart';

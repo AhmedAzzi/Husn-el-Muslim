@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:small_husn_muslim/l10n/app_localizations.dart';
 
@@ -9,7 +10,7 @@ class TodoCategory {
   final bool isDefault;
   final int sortOrder;
 
-  const TodoCategory({
+  TodoCategory({
     required this.id,
     required this.name,
     required this.iconCode,
@@ -18,6 +19,7 @@ class TodoCategory {
     this.sortOrder = 0,
   });
 
+  // ignore: non_const_argument_for_const_parameter
   IconData get icon => IconData(iconCode, fontFamily: 'MaterialIcons');
   Color get color => Color(colorValue);
 

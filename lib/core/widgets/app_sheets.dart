@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Single entry point for the app's bottom sheets.
 /// Replaces the triplicate `_showCustomBottomSheet` builders

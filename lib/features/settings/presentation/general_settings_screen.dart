@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:small_husn_muslim/core/services/shared_prefs_cache.dart';
@@ -43,62 +44,62 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
   // Icons mirror the navigation drawer so each entry is recognizable.
   static Map<String, ({String title, String subtitle, IconData icon})>
       homeScreenMeta(AppLocalizations loc) => {
-    'azkar': (
-      title: loc.navAdhkar,
-      subtitle: loc.stHomeAzkarSub,
-      icon: Icons.list_rounded,
-    ),
-    'misbaha': (
-      title: loc.navMasbaha,
-      subtitle: loc.stHomeMisbahaSub,
-      icon: Icons.bubble_chart_rounded,
-    ),
-    'prayer_times': (
-      title: loc.navPrayerTimes,
-      subtitle: loc.stHomePrayerSub,
-      icon: Icons.access_time_filled_rounded,
-    ),
-    'quran': (
-      title: loc.navMushaf,
-      subtitle: loc.stHomeQuranSub,
-      icon: Icons.auto_stories_rounded,
-    ),
-    'khatma': (
-      title: loc.navKhatma,
-      subtitle: loc.stHomeKhatmaSub,
-      icon: Icons.menu_book_rounded,
-    ),
-    'qibla': (
-      title: loc.navQibla,
-      subtitle: loc.stHomeQiblaSub,
-      icon: Icons.explore_rounded,
-    ),
-    'dua': (
-      title: loc.navDua,
-      subtitle: loc.stHomeDuaSub,
-      icon: Icons.auto_stories_rounded,
-    ),
-    'names': (
-      title: loc.navNames,
-      subtitle: loc.stHomeNamesSub,
-      icon: Icons.all_inclusive_rounded,
-    ),
-    'ruqyah': (
-      title: loc.navRuqyah,
-      subtitle: loc.stHomeRuqyahSub,
-      icon: Icons.shield_rounded,
-    ),
-    'mosque_map': (
-      title: loc.navMosqueMap,
-      subtitle: loc.stHomeMosqueMapSub,
-      icon: Icons.map_rounded,
-    ),
-    'todo': (
-      title: loc.navTodo,
-      subtitle: loc.stHomeTodoSub,
-      icon: Icons.checklist_rounded,
-    ),
-  };
+            'azkar': (
+              title: loc.navAdhkar,
+              subtitle: loc.stHomeAzkarSub,
+              icon: Icons.list_rounded,
+            ),
+            'misbaha': (
+              title: loc.navMasbaha,
+              subtitle: loc.stHomeMisbahaSub,
+              icon: Icons.bubble_chart_rounded,
+            ),
+            'prayer_times': (
+              title: loc.navPrayerTimes,
+              subtitle: loc.stHomePrayerSub,
+              icon: Icons.access_time_filled_rounded,
+            ),
+            'quran': (
+              title: loc.navMushaf,
+              subtitle: loc.stHomeQuranSub,
+              icon: Icons.auto_stories_rounded,
+            ),
+            'khatma': (
+              title: loc.navKhatma,
+              subtitle: loc.stHomeKhatmaSub,
+              icon: Icons.menu_book_rounded,
+            ),
+            'qibla': (
+              title: loc.navQibla,
+              subtitle: loc.stHomeQiblaSub,
+              icon: Icons.explore_rounded,
+            ),
+            'dua': (
+              title: loc.navDua,
+              subtitle: loc.stHomeDuaSub,
+              icon: Icons.auto_stories_rounded,
+            ),
+            'names': (
+              title: loc.navNames,
+              subtitle: loc.stHomeNamesSub,
+              icon: Icons.all_inclusive_rounded,
+            ),
+            'ruqyah': (
+              title: loc.navRuqyah,
+              subtitle: loc.stHomeRuqyahSub,
+              icon: Icons.shield_rounded,
+            ),
+            'mosque_map': (
+              title: loc.navMosqueMap,
+              subtitle: loc.stHomeMosqueMapSub,
+              icon: Icons.map_rounded,
+            ),
+            'todo': (
+              title: loc.navTodo,
+              subtitle: loc.stHomeTodoSub,
+              icon: Icons.checklist_rounded,
+            ),
+          };
 
   // Calculation method details (localized at call time)
   Future<void> _toggleClickSound(bool value) async {
@@ -125,6 +126,7 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
     });
     Get.changeThemeMode(value ? ThemeMode.dark : ThemeMode.light);
   }
+
   Future<void> _setHomeScreen(String value) async {
     final loc = AppLocalizations.of(context)!;
     final prefs = SharedPrefsCache.instance;
@@ -142,7 +144,8 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
       title: loc.stHomePicker,
       subtitle: loc.stHomePickerSub,
       child: Column(
-        children: homeScreenMeta(AppLocalizations.of(context)!).entries.map((entry) {
+        children:
+            homeScreenMeta(AppLocalizations.of(context)!).entries.map((entry) {
           final isSelected = _selectedHomeScreen == entry.key;
           return SettingsWidgets.buildPickerOption(
             context: context,
@@ -159,6 +162,7 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
       ),
     );
   }
+
   // --- Dialogs & Bottom Sheets ---
   @override
   Widget build(BuildContext context) {
@@ -191,9 +195,7 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
                     SettingsWidgets.buildSwitchTile(
                       context: context,
                       title: loc.stDarkMode,
-                      subtitle: _darkModeEnabled
-                          ? loc.stDarkOn
-                          : loc.stDarkOff,
+                      subtitle: _darkModeEnabled ? loc.stDarkOn : loc.stDarkOff,
                       icon: _darkModeEnabled
                           ? Icons.dark_mode_rounded
                           : Icons.light_mode_rounded,

@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino_ui;
+import 'package:material_ui/material_ui.dart' as material_ui;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_ar.dart';
 
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, deprecated_member_use
 
 /// Callers can lookup localized strings with an instance of AppLocalizations
 /// returned by `AppLocalizations.of(context)`.
@@ -89,6 +91,8 @@ abstract class AppLocalizations {
     GlobalMaterialLocalizations.delegate,
     GlobalCupertinoLocalizations.delegate,
     GlobalWidgetsLocalizations.delegate,
+    material_ui.GlobalMaterialLocalizations.delegate,
+    cupertino_ui.GlobalCupertinoLocalizations.delegate,
   ];
 
   /// A list of this localizations delegate's supported locales.

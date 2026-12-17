@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shared stateless feedback widgets: loading, empty states, body text.
 /// Each replaces byte-identical clones scattered across features; no visual
